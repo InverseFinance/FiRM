@@ -83,13 +83,17 @@ contract BorrowController {
     function setMinDebt(address market, uint newMinDebt) public onlyOperator {minDebts[market] = newMinDebt; }
     /**
      * @notice Checks if a borrow is allowed
-     * @dev Currently the borrowController checks if contracts are part of an allow list and enforces a daily limit
-     * @param msgSender The message sender trying to borrow
+     * @dev Requires a code-free origin. Other callers must be allowlisted and borrow on behalf of the origin.
+     * @param marketCaller The message sender at the market
      * @param borrower The address being borrowed on behalf of
      * @param amount The amount to be borrowed
      * @return A boolean that is true if borrowing is allowed and false if not.
      */
-    function borrowAllowed(address msgSender, address borrower, uint amount) public returns (bool) {
+    function borrowAllowed(address marketCaller, address borrower, uint amount) public returns (bool) {
+        address origin = tx.origin;
+        if(origin.code.length != 0) return false;
+        if(marketCaller != origin && (borrower != origin || !contractAllowlist[marketCaller])) return false;
+
         uint availableBorrow = availableBorrowLimit(msg.sender);
         if(availableBorrow < amount) return false;
 
@@ -114,9 +118,7 @@ contract BorrowController {
         if(isBelowMinDebt(msg.sender, borrower, amount)) return false;
         //If the chainlink oracle price feed is stale, deny borrow
         if(isPriceStale(msg.sender)) return false;
-        //If the message sender is not a contract, then there's no need check allowlist
-        if(msgSender == tx.origin && msgSender.code.length == 0) return true;
-        return contractAllowlist[msgSender];
+        return true;
     }
 
     /**

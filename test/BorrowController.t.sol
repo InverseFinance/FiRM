@@ -4,18 +4,16 @@ pragma solidity ^0.8.13;
 import "test/mocks/BorrowContract.sol";
 import "test/FiRMBaseTest.sol";
 import {BorrowController} from "src/BorrowController.sol";
+import {BorrowControllerMigrationHelper, IBorrowController as IMigratableBorrowController} from "src/util/BorrowControllerMigrationHelper.sol";
 
 contract BorrowContractTxOrigin {
     uint256 constant AMOUNT = 1 ether;
-    uint256 constant PRICE = 1000;
-    uint256 constant COLLATERAL_FACTOR_BPS = 8500;
-    uint256 constant BPS_BASIS = 10_000;
 
     constructor(Market market, WETH9 weth) payable {
         weth.approve(address(market), type(uint).max);
         weth.deposit{value: msg.value}();
         market.deposit(address(this), AMOUNT);
-        market.borrow((AMOUNT * COLLATERAL_FACTOR_BPS * PRICE) / BPS_BASIS);
+        market.borrow(0.5 ether);
     }
 }
 contract BatchApprove {
@@ -79,8 +77,8 @@ contract BorrowControllerTest is FiRMBaseTest {
         assertEq(
             borrowController.borrowAllowed(
                 address(borrowContract),
-                address(0),
-                0
+                user,
+                0.5 ether
             ),
             false,
             "Unallowed contract allowed to borrow"
@@ -147,6 +145,34 @@ contract BorrowControllerTest is FiRMBaseTest {
         );
     }
 
+    function test_migrateMarkets_ResetsBorrowHeadroom() public {
+        address marketAddress = address(market);
+        uint borrowAmount = 0.5 ether;
+        gibWeth(user, 1 ether);
+        gibDOLA(marketAddress, borrowAmount);
+        vm.startPrank(user, user);
+        deposit(1 ether);
+        market.borrow(borrowAmount);
+        vm.stopPrank();
+
+        assertEq(borrowController.availableBorrowLimit(marketAddress), 0.5 ether);
+
+        BorrowControllerMigrationHelper migrationHelper = new BorrowControllerMigrationHelper(gov);
+        BorrowController newController = new BorrowController(address(migrationHelper), address(dbr));
+        IMigratableBorrowController oldMigrationController = IMigratableBorrowController(address(borrowController));
+        IMigratableBorrowController newMigrationController = IMigratableBorrowController(address(newController));
+        address[] memory markets = new address[](1);
+        markets[0] = marketAddress;
+
+        vm.startPrank(gov);
+        migrationHelper.migrateMarkets(oldMigrationController, newMigrationController, markets);
+        market.setBorrowController(IBorrowController(address(newController)));
+        migrationHelper.transferOwnership(newMigrationController);
+        vm.stopPrank();
+
+        assertEq(newController.availableBorrowLimit(marketAddress), 1 ether);
+        assertEq(market.debts(user), borrowAmount);
+    }
 
     function test_BorrowAllowed_True_Where_UserIsAllowedContract() public {
         vm.startPrank(gov);
@@ -157,12 +183,35 @@ contract BorrowControllerTest is FiRMBaseTest {
         assertEq(
             borrowController.borrowAllowed(
                 address(borrowContract),
-                address(0),
-                0
+                user,
+                0.5 ether
             ),
             true,
             "Allowed contract not allowed to borrow"
         );
+    }
+
+    function test_BorrowAllowed_RejectsDelegatedOriginThroughAllowedContract() public {
+        address delegatedWallet = vm.addr(1);
+        vm.signAndAttachDelegation(address(borrowContract), 1);
+        assertGt(delegatedWallet.code.length, 0);
+        vm.prank(gov);
+        borrowController.allow(address(borrowContract));
+
+        vm.prank(address(market), delegatedWallet);
+        assertFalse(borrowController.borrowAllowed(address(borrowContract), delegatedWallet, 0.5 ether));
+        assertEq(borrowController.availableBorrowLimit(address(market)), 1 ether);
+        assertEq(borrowController.lastDailyBorrowLimitUpdate(address(market)), 0);
+    }
+
+    function test_BorrowAllowed_RejectsAllowedContractWhenBorrowerDiffersFromOrigin() public {
+        vm.prank(gov);
+        borrowController.allow(address(borrowContract));
+
+        vm.prank(address(market), user);
+        assertFalse(borrowController.borrowAllowed(address(borrowContract), user2, 0.5 ether));
+        assertEq(borrowController.availableBorrowLimit(address(market)), 1 ether);
+        assertEq(borrowController.lastDailyBorrowLimitUpdate(address(market)), 0);
     }
 
     function test_BorrowAllowed_False_Where_EdgeCaseBugTriggeredAndNotAMinter()
@@ -350,7 +399,7 @@ contract BorrowControllerTest is FiRMBaseTest {
         vm.warp(block.timestamp + 1);
         vm.prank(gov);
         dbr.addMinter(address(borrowController));
-        vm.prank(address(0xdeadbeef), address(0xdeadbeef));
+        vm.prank(address(0xdeadbeef), user);
         vm.expectRevert("Message sender is not a market");
         borrowController.borrowAllowed(user, user, 0);
     }
@@ -364,7 +413,7 @@ contract BorrowControllerTest is FiRMBaseTest {
         vm.startPrank(address(market), user);
         assertEq(borrowController.isPriceStale(address(market)), true);
         assertEq(
-            borrowController.borrowAllowed(user, address(0), 0),
+            borrowController.borrowAllowed(address(borrowContract), user, 0.5 ether),
             false,
             "Allowed contract not allowed to borrow"
         );
@@ -377,14 +426,17 @@ contract BorrowControllerTest is FiRMBaseTest {
         BatchApprove implementation = new BatchApprove(address(dbr));
         //Simulated borrow
         uint testAmount = 1e18;
+        uint borrowAmount = 0.5 ether;
         gibWeth(ALICE, testAmount);
-        uint maxBorrow = getMaxBorrowAmount(testAmount);
-        gibDOLA(address(market), maxBorrow);
+        gibDOLA(address(market), borrowAmount);
         vm.signAndAttachDelegation(address(implementation), ALICE_PK);
         vm.startPrank(ALICE, ALICE);
         vm.expectRevert("Denied by borrow controller");
-        BatchApprove(ALICE).approveDepositAndBorrow(address(market), testAmount, maxBorrow);
+        BatchApprove(ALICE).approveDepositAndBorrow(address(market), testAmount, borrowAmount);
         vm.stopPrank();
+
+        assertEq(market.debts(ALICE), 0);
+        assertEq(borrowController.availableBorrowLimit(address(market)), 1 ether);
     }
 
     function test_BorrowAllowed_False_Where_DebtIsBelowMininimum() public {
