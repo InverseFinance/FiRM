@@ -314,22 +314,21 @@ contract OneDolaFeedSwitchTest is Test {
         oracle.setFeed(collateral, IChainlinkFeed(address(feedSwitch)), 18);
         controller.setStalenessThreshold(market, 1 days);
         controller.setDailyLimit(market, 100e18);
-        controller.allow(user);
 
         assertFalse(controller.isPriceStale(market));
-        vm.prank(market);
+        vm.prank(market, user);
         assertTrue(controller.borrowAllowed(user, user, 1e18));
 
         underlyingFeed.changeAnswer(uint256(THRESHOLD - 1));
         assertTrue(controller.isPriceStale(market));
-        vm.prank(market);
+        vm.prank(market, user);
         assertFalse(controller.borrowAllowed(user, user, 1e18));
         assertEq(oracle.getFeedPrice(collateral), 1e18);
         assertEq(oracle.viewPrice(collateral, 0), 1e18);
 
         underlyingFeed.changeAnswer(uint256(THRESHOLD));
         assertFalse(controller.isPriceStale(market));
-        vm.prank(market);
+        vm.prank(market, user);
         assertTrue(controller.borrowAllowed(user, user, 1e18));
     }
 

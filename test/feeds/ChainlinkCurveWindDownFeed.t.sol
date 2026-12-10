@@ -146,6 +146,7 @@ contract ChainlinkCurveWindDownFeedTest is Test {
     WindDownMockDola dola;
     uint32 constant DURATION = 1 days;
     address constant RWG = address(0xBEEF);
+    address constant BORROWER = address(456);
     uint256 constant BORROW_STALENESS_THRESHOLD = 1 days + 1 minutes;
 
     function setUp() public {
@@ -332,14 +333,14 @@ contract ChainlinkCurveWindDownFeedTest is Test {
         (,,, uint256 updatedAt,) = feed.latestRoundData();
         assertEq(updatedAt, 0);
         assertTrue(controller.isPriceStale(address(market)));
-        vm.prank(address(market));
-        assertFalse(controller.borrowAllowed(address(this), address(456), 1e18));
+        vm.prank(address(market), BORROWER);
+        assertFalse(controller.borrowAllowed(address(this), BORROWER, 1e18));
         pool.set(0, 1.9e18 - 1, false);
         (,,, updatedAt,) = feed.latestRoundData();
         assertEq(updatedAt, block.timestamp);
         assertFalse(controller.isPriceStale(address(market)));
-        vm.prank(address(market));
-        assertTrue(controller.borrowAllowed(address(this), address(456), 1e18));
+        vm.prank(address(market), BORROWER);
+        assertTrue(controller.borrowAllowed(address(this), BORROWER, 1e18));
     }
 
     function testCanStartRechecksAtExecution() public {
@@ -788,8 +789,8 @@ contract ChainlinkCurveWindDownFeedTest is Test {
         controller.setStalenessThreshold(address(market), BORROW_STALENESS_THRESHOLD);
         controller.allow(address(this));
         assertFalse(controller.isPriceStale(address(market)));
-        vm.prank(address(market));
-        assertTrue(controller.borrowAllowed(address(this), address(456), 1e18));
+        vm.prank(address(market), BORROWER);
+        assertTrue(controller.borrowAllowed(address(this), BORROWER, 1e18));
         // Borrowing is denied before any activation transaction, whichever coin supplies the LP minimum.
         for (uint256 i; i < 2; i++) {
             otherCoin.set(i == 0 ? int256(1e18) : int256(0.1e18), block.timestamp, false);
@@ -803,16 +804,16 @@ contract ChainlinkCurveWindDownFeedTest is Test {
             assertEq(feed.windDownStartPrice(), 0);
             assertEq(dola.transferCalls(), 0);
             assertTrue(controller.isPriceStale(address(market)));
-            vm.prank(address(market));
-            assertFalse(controller.borrowAllowed(address(this), address(456), 1e18));
+            vm.prank(address(market), BORROWER);
+            assertFalse(controller.borrowAllowed(address(this), BORROWER, 1e18));
             controller.setStalenessThreshold(address(market), 0);
             assertFalse(controller.isPriceStale(address(market))); // check must be enabled
             controller.setStalenessThreshold(address(market), BORROW_STALENESS_THRESHOLD);
             pool.set(0, 1.9e18 - 1, false);
             (,,, pendingYvTimestamp,) = yv.latestRoundData();
             assertEq(pendingYvTimestamp, block.timestamp);
-            vm.prank(address(market));
-            assertTrue(controller.borrowAllowed(address(this), address(456), 1e18));
+            vm.prank(address(market), BORROWER);
+            assertTrue(controller.borrowAllowed(address(this), BORROWER, 1e18));
         }
         activate();
         // Timestamp minimum is independent of which coin supplies the minimum price.
@@ -823,8 +824,8 @@ contract ChainlinkCurveWindDownFeedTest is Test {
         assertEq(yvTimestamp, 0);
         assertGt(yvPrice, 0);
         assertTrue(controller.isPriceStale(address(market)));
-        vm.prank(address(market));
-        assertFalse(controller.borrowAllowed(address(this), address(456), 1e18));
+        vm.prank(address(market), BORROWER);
+        assertFalse(controller.borrowAllowed(address(this), BORROWER, 1e18));
         assertGt(oracle.viewPrice(collateral, 8500), 0); // liquidation pricing remains available
         controller.setStalenessThreshold(address(market), 0);
         assertFalse(controller.isPriceStale(address(market))); // deployment prerequisite
@@ -838,7 +839,7 @@ contract ChainlinkCurveWindDownFeedTest is Test {
         assertEq(lpTimestamp, block.timestamp);
         assertEq(yvTimestamp, block.timestamp);
         assertFalse(controller.isPriceStale(address(market)));
-        vm.prank(address(market));
-        assertTrue(controller.borrowAllowed(address(this), address(456), 1e18));
+        vm.prank(address(market), BORROWER);
+        assertTrue(controller.borrowAllowed(address(this), BORROWER, 1e18));
     }
 }

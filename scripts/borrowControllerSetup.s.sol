@@ -31,10 +31,12 @@ contract borrowControllerSetup is Script {
     function run() external {
         uint256 deployerPrivateKey = vm.envUint("PRIVATE_KEY");
         vm.createSelectFork(vm.envString("RPC_MAINNET"));
-        vm.broadcast(deployerPrivateKey);
-        newBorrowController = new BorrowController(gov, address(DBR));
-        console.log("BorrowController deployed to", address(newBorrowController));
+        vm.startBroadcast(deployerPrivateKey);
         migrationHelper = new BorrowControllerMigrationHelper(gov);
+        newBorrowController = new BorrowController(address(migrationHelper), address(DBR));
+        vm.stopBroadcast();
+
         console.log("BorrowControllerMigrationHelper deployed to", address(migrationHelper));
+        console.log("BorrowController deployed to", address(newBorrowController));
     }
 }
