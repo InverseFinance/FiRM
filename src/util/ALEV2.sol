@@ -233,7 +233,7 @@ contract ALEV2 is
         Permit calldata permit,
         bytes calldata helperData,
         DBRHelper calldata dbrData
-    ) public payable nonReentrant {
+    ) public payable onlyDirectEOA nonReentrant {
         if (address(markets[market].buySellToken) == address(0))
             revert MarketNotSet(market);
         // Buying DBR without a slippage bound is an unprotected swap; reject
@@ -290,7 +290,7 @@ contract ALEV2 is
         bytes calldata helperData,
         DBRHelper calldata dbrData,
         bool depositCollateral
-    ) external payable {
+    ) external payable onlyDirectEOA {
         if (initialDeposit == 0) revert NothingToDeposit();
 
         IERC20 depositToken;

@@ -42,3 +42,27 @@ To run tests, you must first add an `RPC_MAINNET` rpc endpoint to your local `.e
 To generate a coverage summary run `forge coverage`, and `forge coverage --reprot lcov` for a full coverage report. To generate a human readable document from the lcov.info file, use the following command:
 `genhtml -o report --branch-coverage`
 
+## Deploy replacement borrowing helpers
+
+The ALE deployment script copies settings from existing mainnet helpers. Prepare a reviewed list of supported markets from the source ALE, including markets that still need a deleveraging path. Review the enabled exchange proxies used by those markets and any standalone Curve helpers that need replacement.
+
+Set these inputs in the deployment environment.
+
+| Input | Value |
+| --- | --- |
+| `PRIVATE_KEY` | Deployment signer, which holds temporary governance |
+| `ALE_SOURCE` | Existing ALE address to copy |
+| `ALE_MARKETS` | Comma-separated list of source markets |
+| `ALE_EXCHANGE_PROXIES` | Comma-separated list of enabled source proxies, required when any listed market uses a proxy |
+| `CURVE_HELPER_SOURCES` | Optional comma-separated list of standalone Curve helpers to replace |
+| `ALE_GOV` | Final governance address, defaulting to Inverse Finance governance |
+| `ALE_DBR_POOL` | Optional constructor bootstrap pool. Each replacement receives its final pool and token indexes from its source. |
+
+Simulate with `forge script scripts/ALEV2Deploy.s.sol:ALEV2Deploy --rpc-url mainnet`. For an approved deployment, append `--slow --broadcast` so each transaction succeeds before Forge sends the next one. Keep the Forge receipts and the printed addresses for governance.
+
+If a broadcast stops partway through, call the same script with `--sig 'resume(address,address[])'` followed by the replacement ALE address and the replacement Curve addresses in source order. Pass the zero address for each deployment that did not land. Use the same build and configuration inputs, then simulate before broadcasting the remaining work.
+
+Before governance claims each replacement, run the script with `--sig 'verify(address,address[])'` and the replacement addresses against mainnet. Compare the live settings to the reviewed source configuration. Governance calls `claimPendingGov()` on each replacement and calls `setALE(newALE)` on any reused Pendle converter that is bound to the old ALE.
+
+For every active BorrowController, its operator grants borrowing access to the replacements and revokes each affected legacy entry in the same batch where possible. If batching is unavailable, revoke legacy borrowing first. Update integrations to the new helper addresses after verification. Users need fresh helper-bound signatures and token approvals as applicable.
+
