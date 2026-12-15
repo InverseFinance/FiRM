@@ -48,7 +48,7 @@ interface IERC3156FlashLender {
 }
 
 // Accelerated leverage engine
-contract ALEV2 is
+contract ALE is
     ReentrancyGuard,
     CurveHelper,
     IERC3156FlashBorrower
@@ -79,6 +79,8 @@ contract ALEV2 is
     );
 
     mapping(address => bool) public isExchangeProxy;
+
+    string public constant version = "v1.6";
 
     IERC3156FlashLender public constant flash =
         IERC3156FlashLender(0x6C5Fdc0c53b122Ae0f15a863C349f3A481DE8f1F);

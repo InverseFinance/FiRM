@@ -44,6 +44,8 @@ To generate a coverage summary run `forge coverage`, and `forge coverage --repro
 
 ## Deploy replacement borrowing helpers
 
+The deployed ALE exposes its release string through `version()`.
+
 The ALE deployment script copies settings from existing mainnet helpers. Prepare a reviewed list of supported markets from the source ALE, including markets that still need a deleveraging path. Review the enabled exchange proxies used by those markets and any standalone Curve helpers that need replacement.
 
 Set these inputs in the deployment environment.
@@ -58,7 +60,7 @@ Set these inputs in the deployment environment.
 | `ALE_GOV` | Final governance address, defaulting to Inverse Finance governance |
 | `ALE_DBR_POOL` | Optional constructor bootstrap pool. Each replacement receives its final pool and token indexes from its source. |
 
-Simulate with `forge script scripts/ALEV2Deploy.s.sol:ALEV2Deploy --rpc-url mainnet`. For an approved deployment, append `--slow --broadcast` so each transaction succeeds before Forge sends the next one. Keep the Forge receipts and the printed addresses for governance.
+Simulate with `forge script scripts/ALEDeploy.s.sol:ALEDeploy --rpc-url mainnet`. For an approved deployment, append `--slow --broadcast` so each transaction succeeds before Forge sends the next one. Keep the Forge receipts and the printed addresses for governance.
 
 If a broadcast stops partway through, call the same script with `--sig 'resume(address,address[])'` followed by the replacement ALE address and the replacement Curve addresses in source order. Pass the zero address for each deployment that did not land. Use the same build and configuration inputs, then simulate before broadcasting the remaining work.
 

@@ -3,7 +3,7 @@ pragma solidity ^0.8.13;
 
 import "forge-std/Test.sol";
 import "test/marketForkTests/MarketForkTest.sol";
-import {ALEV2} from "src/util/ALEV2.sol";
+import {ALE} from "src/util/ALE.sol";
 
 contract MockExchangeProxy {
     IOracle oracle;
@@ -41,14 +41,14 @@ interface IFlashMinter {
     function setMaxFlashLimit(uint256 limit) external;
 }
 
-abstract contract ALEV2BaseSimpleForkTest is MarketForkTest {
+abstract contract ALEBaseSimpleForkTest is MarketForkTest {
     bytes exceededLimit = "Exceeded credit limit";
     bytes repaymentGtThanDebt = "Repayment greater than debt";
 
     error NothingToDeposit();
 
     MockExchangeProxy exchangeProxy;
-    ALEV2 ale;
+    ALE ale;
     IFlashMinter flash;
 
     function getMaxLeverageBorrowAmount(
@@ -112,9 +112,9 @@ abstract contract ALEV2BaseSimpleForkTest is MarketForkTest {
         );
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(1, hash);
 
-        ALEV2.Permit memory permit = ALEV2.Permit(block.timestamp, v, r, s);
+        ALE.Permit memory permit = ALE.Permit(block.timestamp, v, r, s);
 
-        ALEV2.DBRHelper memory dbrData = ALEV2.DBRHelper(
+        ALE.DBRHelper memory dbrData = ALE.DBRHelper(
             dolaForDBR,
             (dbrAmount * 98) / 100,
             0
@@ -197,9 +197,9 @@ abstract contract ALEV2BaseSimpleForkTest is MarketForkTest {
         );
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(1, hash);
 
-        ALEV2.Permit memory permit = ALEV2.Permit(block.timestamp, v, r, s);
+        ALE.Permit memory permit = ALE.Permit(block.timestamp, v, r, s);
 
-        ALEV2.DBRHelper memory dbrData = ALEV2.DBRHelper(
+        ALE.DBRHelper memory dbrData = ALE.DBRHelper(
             dolaForDBR,
             (dbrAmount * 98) / 100, // DBR buy,
             0 // Dola to borrow and withdraw after leverage
@@ -276,9 +276,9 @@ abstract contract ALEV2BaseSimpleForkTest is MarketForkTest {
         );
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(1, hash);
 
-        ALEV2.Permit memory permit = ALEV2.Permit(block.timestamp, v, r, s);
+        ALE.Permit memory permit = ALE.Permit(block.timestamp, v, r, s);
 
-        ALEV2.DBRHelper memory dbrData = ALEV2.DBRHelper(
+        ALE.DBRHelper memory dbrData = ALE.DBRHelper(
             dolaForDBR,
             (dbrAmount * 98) / 100, // DBR buy
             dolaToWithdraw // Dola to borrow and withdraw after leverage
@@ -356,9 +356,9 @@ abstract contract ALEV2BaseSimpleForkTest is MarketForkTest {
         );
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(1, hash);
 
-        ALEV2.Permit memory permit = ALEV2.Permit(block.timestamp, v, r, s);
+        ALE.Permit memory permit = ALE.Permit(block.timestamp, v, r, s);
 
-        ALEV2.DBRHelper memory dbrData = ALEV2.DBRHelper(
+        ALE.DBRHelper memory dbrData = ALE.DBRHelper(
             dolaForDBR,
             (dbrAmount * 98) / 100, // DBR buy
             0 // Dola to borrow and withdraw after leverage
@@ -443,9 +443,9 @@ abstract contract ALEV2BaseSimpleForkTest is MarketForkTest {
         );
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(1, hash);
 
-        ALEV2.Permit memory permit = ALEV2.Permit(block.timestamp, v, r, s);
+        ALE.Permit memory permit = ALE.Permit(block.timestamp, v, r, s);
 
-        ALEV2.DBRHelper memory dbrData = ALEV2.DBRHelper(
+        ALE.DBRHelper memory dbrData = ALE.DBRHelper(
             dbr.balanceOf(userPk),
             1,
             0
@@ -533,9 +533,9 @@ abstract contract ALEV2BaseSimpleForkTest is MarketForkTest {
         );
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(1, hash);
 
-        ALEV2.Permit memory permit = ALEV2.Permit(block.timestamp, v, r, s);
+        ALE.Permit memory permit = ALE.Permit(block.timestamp, v, r, s);
 
-        ALEV2.DBRHelper memory dbrData = ALEV2.DBRHelper(
+        ALE.DBRHelper memory dbrData = ALE.DBRHelper(
             dbr.balanceOf(userPk),
             1,
             0
@@ -620,9 +620,9 @@ abstract contract ALEV2BaseSimpleForkTest is MarketForkTest {
         );
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(1, hash);
 
-        ALEV2.Permit memory permit = ALEV2.Permit(block.timestamp, v, r, s);
+        ALE.Permit memory permit = ALE.Permit(block.timestamp, v, r, s);
 
-        ALEV2.DBRHelper memory dbrData; // NO DBR
+        ALE.DBRHelper memory dbrData; // NO DBR
 
         bytes memory swapData = abi.encodeWithSelector(
             MockExchangeProxy.swapDolaIn.selector,
@@ -702,9 +702,9 @@ abstract contract ALEV2BaseSimpleForkTest is MarketForkTest {
         );
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(1, hash);
 
-        ALEV2.Permit memory permit = ALEV2.Permit(block.timestamp, v, r, s);
+        ALE.Permit memory permit = ALE.Permit(block.timestamp, v, r, s);
 
-        ALEV2.DBRHelper memory dbrData; // NO DBR
+        ALE.DBRHelper memory dbrData; // NO DBR
 
         bytes memory swapData = abi.encodeWithSelector(
             MockExchangeProxy.swapDolaOut.selector,
@@ -782,9 +782,9 @@ abstract contract ALEV2BaseSimpleForkTest is MarketForkTest {
         );
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(1, hash);
 
-        ALEV2.Permit memory permit = ALEV2.Permit(block.timestamp, v, r, s);
+        ALE.Permit memory permit = ALE.Permit(block.timestamp, v, r, s);
 
-        ALEV2.DBRHelper memory dbrData; // NO DBR
+        ALE.DBRHelper memory dbrData; // NO DBR
 
         bytes memory swapData = abi.encodeWithSelector(
             MockExchangeProxy.swapDolaIn.selector,
@@ -827,7 +827,7 @@ abstract contract ALEV2BaseSimpleForkTest is MarketForkTest {
         );
         (v, r, s) = vm.sign(1, hash);
 
-        permit = ALEV2.Permit(block.timestamp, v, r, s);
+        permit = ALE.Permit(block.timestamp, v, r, s);
 
         swapData = abi.encodeWithSelector(
             MockExchangeProxy.swapDolaOut.selector,
@@ -894,9 +894,9 @@ abstract contract ALEV2BaseSimpleForkTest is MarketForkTest {
         );
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(1, hash);
 
-        ALEV2.Permit memory permit = ALEV2.Permit(block.timestamp, v, r, s);
+        ALE.Permit memory permit = ALE.Permit(block.timestamp, v, r, s);
 
-        ALEV2.DBRHelper memory dbrData; // NO DBR
+        ALE.DBRHelper memory dbrData; // NO DBR
 
         bytes memory swapData = abi.encodeWithSelector(
             MockExchangeProxy.swapDolaOut.selector,
@@ -963,9 +963,9 @@ abstract contract ALEV2BaseSimpleForkTest is MarketForkTest {
         );
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(1, hash);
 
-        ALEV2.Permit memory permit = ALEV2.Permit(block.timestamp, v, r, s);
+        ALE.Permit memory permit = ALE.Permit(block.timestamp, v, r, s);
 
-        ALEV2.DBRHelper memory dbrData; // NO DBR
+        ALE.DBRHelper memory dbrData; // NO DBR
 
         bytes memory swapData = abi.encodeWithSelector(
             MockExchangeProxy.swapDolaIn.selector,
@@ -1020,9 +1020,9 @@ abstract contract ALEV2BaseSimpleForkTest is MarketForkTest {
         );
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(1, hash);
 
-        ALEV2.Permit memory permit = ALEV2.Permit(block.timestamp, v, r, s);
+        ALE.Permit memory permit = ALE.Permit(block.timestamp, v, r, s);
 
-        ALEV2.DBRHelper memory dbrData; // NO DBR
+        ALE.DBRHelper memory dbrData; // NO DBR
 
         bytes memory swapData = abi.encodeWithSelector(
             MockExchangeProxy.swapDolaOut.selector,
@@ -1092,9 +1092,9 @@ abstract contract ALEV2BaseSimpleForkTest is MarketForkTest {
         );
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(1, hash);
 
-        ALEV2.Permit memory permit = ALEV2.Permit(block.timestamp, v, r, s);
+        ALE.Permit memory permit = ALE.Permit(block.timestamp, v, r, s);
 
-        ALEV2.DBRHelper memory dbrData = ALEV2.DBRHelper(
+        ALE.DBRHelper memory dbrData = ALE.DBRHelper(
             dolaForDBR,
             (dbrAmount * 99) / 100,
             0
@@ -1123,7 +1123,7 @@ abstract contract ALEV2BaseSimpleForkTest is MarketForkTest {
         address fakeMarket = address(0x69);
 
         vm.expectRevert(
-            abi.encodeWithSelector(ALEV2.NoMarket.selector, fakeMarket)
+            abi.encodeWithSelector(ALE.NoMarket.selector, fakeMarket)
         );
         ale.setMarket(fakeMarket, address(0), address(0), true);
     }
@@ -1133,7 +1133,7 @@ abstract contract ALEV2BaseSimpleForkTest is MarketForkTest {
 
         vm.expectRevert(
             abi.encodeWithSelector(
-                ALEV2.MarketSetupFailed.selector,
+                ALE.MarketSetupFailed.selector,
                 address(market),
                 fakeBuySellToken,
                 address(collateral),
@@ -1151,7 +1151,7 @@ abstract contract ALEV2BaseSimpleForkTest is MarketForkTest {
         address newHelper = address(0x70);
 
         vm.expectRevert(
-            abi.encodeWithSelector(ALEV2.MarketNotSet.selector, wrongMarket)
+            abi.encodeWithSelector(ALE.MarketNotSet.selector, wrongMarket)
         );
         ale.updateMarketHelper(wrongMarket, newHelper);
     }

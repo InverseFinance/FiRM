@@ -5,7 +5,7 @@ import {CurveDolaLPHelperDynamic} from "src/util/CurveDolaLPHelperDynamic.sol";
 import "test/marketForkTests/DolasUSDsConvexMarketForkTest.t.sol";
 import {console} from "forge-std/console.sol";
 import {IMultiMarketTransformHelper} from "src/interfaces/IMultiMarketTransformHelper.sol";
-import {ALEV2} from "src/util/ALEV2.sol";
+import {ALE} from "src/util/ALE.sol";
 import {ConfigAddr} from "test/ConfigAddr.sol";
 import {Test} from "forge-std/Test.sol";
 import {MarketForkTest} from "test/marketForkTests/MarketForkTest.sol";
@@ -19,7 +19,7 @@ interface IFlashMinter {
 }
 
 abstract contract ALEBaseDolaLPDynTest is MarketForkTest {
-    ALEV2 ale;
+    ALE ale;
     IFlashMinter flash;
     address userPk = vm.addr(1);
     CurveDolaLPHelperDynamic helper;
@@ -66,11 +66,11 @@ abstract contract ALEBaseDolaLPDynTest is MarketForkTest {
         );
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(1, hash);
 
-        ALEV2.Permit memory permit = ALEV2.Permit(block.timestamp, v, r, s);
+        ALE.Permit memory permit = ALE.Permit(block.timestamp, v, r, s);
 
         bytes memory swapData;
 
-        ALEV2.DBRHelper memory dbrData;
+        ALE.DBRHelper memory dbrData;
 
         uint256[] memory amounts = new uint256[](2);
         amounts[0] = maxBorrowAmount;
@@ -136,11 +136,11 @@ abstract contract ALEBaseDolaLPDynTest is MarketForkTest {
         );
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(1, hash);
 
-        ALEV2.Permit memory permit = ALEV2.Permit(block.timestamp, v, r, s);
+        ALE.Permit memory permit = ALE.Permit(block.timestamp, v, r, s);
 
         bytes memory swapData;
 
-        ALEV2.DBRHelper memory dbrData = ALEV2.DBRHelper(
+        ALE.DBRHelper memory dbrData = ALE.DBRHelper(
             dolaForDBR,
             (dbrAmount * 97) / 100,
             0
@@ -209,11 +209,11 @@ abstract contract ALEBaseDolaLPDynTest is MarketForkTest {
         );
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(1, hash);
 
-        ALEV2.Permit memory permit = ALEV2.Permit(block.timestamp, v, r, s);
+        ALE.Permit memory permit = ALE.Permit(block.timestamp, v, r, s);
 
         bytes memory swapData;
 
-        ALEV2.DBRHelper memory dbrData;
+        ALE.DBRHelper memory dbrData;
 
         uint256[] memory amounts = new uint256[](2);
         amounts[0] = maxBorrowAmount + initialDolaDeposit;
@@ -284,11 +284,11 @@ abstract contract ALEBaseDolaLPDynTest is MarketForkTest {
         );
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(1, hash);
 
-        ALEV2.Permit memory permit = ALEV2.Permit(block.timestamp, v, r, s);
+        ALE.Permit memory permit = ALE.Permit(block.timestamp, v, r, s);
 
         bytes memory swapData;
 
-        ALEV2.DBRHelper memory dbrData;
+        ALE.DBRHelper memory dbrData;
 
         uint256[] memory amounts = new uint256[](2);
         amounts[0] = maxBorrowAmount;
@@ -346,9 +346,9 @@ abstract contract ALEBaseDolaLPDynTest is MarketForkTest {
         );
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(1, hash);
 
-        ALEV2.Permit memory permit = ALEV2.Permit(block.timestamp, v, r, s);
+        ALE.Permit memory permit = ALE.Permit(block.timestamp, v, r, s);
 
-        ALEV2.DBRHelper memory dbrData;
+        ALE.DBRHelper memory dbrData;
         bytes memory swapData;
 
         vm.prank(userPk);
@@ -403,9 +403,9 @@ abstract contract ALEBaseDolaLPDynTest is MarketForkTest {
         );
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(1, hash);
 
-        ALEV2.Permit memory permit = ALEV2.Permit(block.timestamp, v, r, s);
+        ALE.Permit memory permit = ALE.Permit(block.timestamp, v, r, s);
 
-        ALEV2.DBRHelper memory dbrData = ALEV2.DBRHelper(
+        ALE.DBRHelper memory dbrData = ALE.DBRHelper(
             dbr.balanceOf(userPk),
             1,
             0

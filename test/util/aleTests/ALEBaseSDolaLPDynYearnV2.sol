@@ -4,12 +4,12 @@ import {ICurvePool} from "src/interfaces/ICurvePool.sol";
 import {CurveSDolaLPHelperDynamic} from "src/util/CurveSDolaLPHelperDynamic.sol";
 import "test/marketForkTests/MarketForkTest.sol";
 import {console} from "forge-std/console.sol";
-import {ALEV2} from "src/util/ALEV2.sol";
+import {ALE} from "src/util/ALE.sol";
 import {YearnVaultV2Helper, IYearnVaultV2} from "src/util/YearnVaultV2Helper.sol";
 import {ERC4626} from "@openzeppelin/contracts/token/ERC20/extensions/ERC4626.sol";
 
 abstract contract ALEBaseSDolaLPDynYearnV2Test is MarketForkTest {
-    ALEV2 ale;
+    ALE ale;
     address userPk = vm.addr(1);
     CurveSDolaLPHelperDynamic helper;
     address userPkEscrow;
@@ -55,11 +55,11 @@ abstract contract ALEBaseSDolaLPDynYearnV2Test is MarketForkTest {
         );
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(1, hash);
 
-        ALEV2.Permit memory permit = ALEV2.Permit(block.timestamp, v, r, s);
+        ALE.Permit memory permit = ALE.Permit(block.timestamp, v, r, s);
 
         bytes memory swapData;
 
-        ALEV2.DBRHelper memory dbrData;
+        ALE.DBRHelper memory dbrData;
 
         uint256[] memory amounts = new uint256[](2);
         amounts[1] = sDOLA.convertToShares(maxBorrowAmount);
@@ -127,11 +127,11 @@ abstract contract ALEBaseSDolaLPDynYearnV2Test is MarketForkTest {
         );
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(1, hash);
 
-        ALEV2.Permit memory permit = ALEV2.Permit(block.timestamp, v, r, s);
+        ALE.Permit memory permit = ALE.Permit(block.timestamp, v, r, s);
 
         bytes memory swapData;
 
-        ALEV2.DBRHelper memory dbrData = ALEV2.DBRHelper(
+        ALE.DBRHelper memory dbrData = ALE.DBRHelper(
             dolaForDBR,
             (dbrAmount * 90) / 100,
             0
@@ -201,11 +201,11 @@ abstract contract ALEBaseSDolaLPDynYearnV2Test is MarketForkTest {
         );
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(1, hash);
 
-        ALEV2.Permit memory permit = ALEV2.Permit(block.timestamp, v, r, s);
+        ALE.Permit memory permit = ALE.Permit(block.timestamp, v, r, s);
 
         bytes memory swapData;
 
-        ALEV2.DBRHelper memory dbrData;
+        ALE.DBRHelper memory dbrData;
 
         uint256[] memory amounts = new uint256[](2);
         amounts[1] = sDOLA.convertToShares(
@@ -280,11 +280,11 @@ abstract contract ALEBaseSDolaLPDynYearnV2Test is MarketForkTest {
         );
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(1, hash);
 
-        ALEV2.Permit memory permit = ALEV2.Permit(block.timestamp, v, r, s);
+        ALE.Permit memory permit = ALE.Permit(block.timestamp, v, r, s);
 
         bytes memory swapData;
 
-        ALEV2.DBRHelper memory dbrData;
+        ALE.DBRHelper memory dbrData;
 
         uint256[] memory amounts = new uint256[](2);
         amounts[1] = sDOLA.convertToShares(maxBorrowAmount);
@@ -347,9 +347,9 @@ abstract contract ALEBaseSDolaLPDynYearnV2Test is MarketForkTest {
         );
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(1, hash);
 
-        ALEV2.Permit memory permit = ALEV2.Permit(block.timestamp, v, r, s);
+        ALE.Permit memory permit = ALE.Permit(block.timestamp, v, r, s);
 
-        ALEV2.DBRHelper memory dbrData;
+        ALE.DBRHelper memory dbrData;
         bytes memory swapData;
 
         vm.prank(userPk);
@@ -421,9 +421,9 @@ abstract contract ALEBaseSDolaLPDynYearnV2Test is MarketForkTest {
         );
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(1, hash);
 
-        ALEV2.Permit memory permit = ALEV2.Permit(block.timestamp, v, r, s);
+        ALE.Permit memory permit = ALE.Permit(block.timestamp, v, r, s);
 
-        ALEV2.DBRHelper memory dbrData;
+        ALE.DBRHelper memory dbrData;
         bytes memory swapData;
 
         vm.prank(userPk);
@@ -483,9 +483,9 @@ abstract contract ALEBaseSDolaLPDynYearnV2Test is MarketForkTest {
         );
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(1, hash);
 
-        ALEV2.Permit memory permit = ALEV2.Permit(block.timestamp, v, r, s);
+        ALE.Permit memory permit = ALE.Permit(block.timestamp, v, r, s);
 
-        ALEV2.DBRHelper memory dbrData = ALEV2.DBRHelper(
+        ALE.DBRHelper memory dbrData = ALE.DBRHelper(
             dbr.balanceOf(userPk),
             1,
             0

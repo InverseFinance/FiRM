@@ -20,8 +20,8 @@ contract ConfigAddr {
         address(0x6C5Fdc0c53b122Ae0f15a863C349f3A481DE8f1F);
 
     // ALE
-    address aleAddr = address(0x5233f4C2515ae21B540c438862Abb5603506dEBC);
-    address aleV2Addr = address(0x4dF2EaA1658a220FDB415B9966a9ae7c3d16e240); // deployed at block 22241605
+    address legacyALEAddr = address(0x5233f4C2515ae21B540c438862Abb5603506dEBC);
+    address aleAddr = address(0x4dF2EaA1658a220FDB415B9966a9ae7c3d16e240); // deployed at block 22241605
     // Inverse Feeds
     address styEthFeedAddr =
         address(0xbBE5FaBbB55c2c79ae1efE6b5bd52048A199e166);

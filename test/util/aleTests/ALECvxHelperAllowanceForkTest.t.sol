@@ -3,17 +3,17 @@ pragma solidity ^0.8.13;
 
 import "forge-std/Test.sol";
 import "test/marketForkTests/MarketForkTest.sol";
-import {ALEV2} from "src/util/ALEV2.sol";
-import {MockExchangeProxy, IFlashMinter} from "test/util/aleTests/ALEV2BaseSimpleForkTest.t.sol";
+import {ALE} from "src/util/ALE.sol";
+import {MockExchangeProxy, IFlashMinter} from "test/util/aleTests/ALEBaseSimpleForkTest.t.sol";
 
-/// @dev Regression test for the allowance clobbering bug on the fused ALEV2:
+/// @dev Regression test for the allowance clobbering bug on the fused ALE:
 /// the inherited helper flow (depositBuyDbrAndBorrowOnBehalf) used to overwrite
 /// the standing max collateral approval granted to the market via setMarket with
 /// an exact-amount approval, which market.deposit consumed down to zero, breaking
 /// every subsequent leveragePosition on that market
 /// (see mainnet tx 0xf7d3a9b5e7bb181fbaefd65ea3eb9c5f38dd356c4134376b8c64abb63ea532f2
-/// which zeroed the CVX allowance of the deployed ALEV2 for the CVX market).
-/// ALEV2 now grants no standing approvals at all: every flow approves the exact
+/// which zeroed the CVX allowance of the deployed ALE for the CVX market).
+/// ALE now grants no standing approvals at all: every flow approves the exact
 /// amount it consumes right before use, so no flow can break another and the
 /// contract holds zero allowances at rest.
 contract ALECvxHelperAllowanceForkTest is MarketForkTest {
@@ -21,7 +21,7 @@ contract ALECvxHelperAllowanceForkTest is MarketForkTest {
     address cvxFeedAddr = 0xd962fC30A72A84cE50161031391756Bf2876Af5D;
 
     MockExchangeProxy exchangeProxy;
-    ALEV2 ale;
+    ALE ale;
     IFlashMinter flash;
 
     function setUp() public {
@@ -33,7 +33,7 @@ contract ALECvxHelperAllowanceForkTest is MarketForkTest {
         exchangeProxy = new MockExchangeProxy(address(oracle), address(DOLA));
 
         vm.startPrank(gov, gov);
-        ale = new ALEV2(newTriDBRAddr, gov);
+        ale = new ALE(newTriDBRAddr, gov);
         ale.setMarket(address(market), address(collateral), address(0), true);
         ale.allowProxy(address(exchangeProxy));
         borrowController.allow(address(ale));
@@ -151,8 +151,8 @@ contract ALECvxHelperAllowanceForkTest is MarketForkTest {
         );
 
         (v, r, s) = signBorrowOnBehalf(user2Pk, 2, borrowAmount, address(ale));
-        ALEV2.Permit memory permit = ALEV2.Permit(block.timestamp, v, r, s);
-        ALEV2.DBRHelper memory dbrData; // NO DBR
+        ALE.Permit memory permit = ALE.Permit(block.timestamp, v, r, s);
+        ALE.DBRHelper memory dbrData; // NO DBR
 
         bytes memory swapData = abi.encodeWithSelector(
             MockExchangeProxy.swapDolaIn.selector,
@@ -196,7 +196,7 @@ contract ALECvxHelperAllowanceForkTest is MarketForkTest {
         // The helper flow must keep working for markets never configured via
         // setMarket (standalone helper semantics: exact approval, fully consumed)
         vm.startPrank(gov, gov);
-        ALEV2 freshAle = new ALEV2(newTriDBRAddr, gov);
+        ALE freshAle = new ALE(newTriDBRAddr, gov);
         borrowController.allow(address(freshAle));
         vm.stopPrank();
 
