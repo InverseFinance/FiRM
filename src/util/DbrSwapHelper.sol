@@ -52,8 +52,10 @@ abstract contract DbrSwapHelper is Ownable, OffchainAbstractHelper {
 
     function _swap(bool buying, uint256 amount, uint256 minOut, address receiver) private {
         if (amount == 0 && minOut == 0) return;
-        if (amount == 0 || minOut == 0 || receiver == address(0)) revert InvalidDbrOrder();
         IDbrSwap swap = dbrSwap;
+        if (amount == 0 || minOut == 0 || receiver == address(0) || receiver == address(swap)) {
+            revert InvalidDbrOrder();
+        }
         if (address(swap) == address(0)) revert InvalidDbrSwap();
 
         IERC20 input = IERC20(buying ? address(DOLA) : address(DBR));

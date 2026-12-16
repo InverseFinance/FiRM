@@ -5,7 +5,6 @@ import {Test} from "forge-std/Test.sol";
 import {ALE} from "src/util/ALE.sol";
 import {DbrSwapHelper, IDbrBalances} from "src/util/DbrSwapHelper.sol";
 import {IDbrSwap} from "src/interfaces/IDbrSwap.sol";
-import {AeroDbrSwap} from "src/util/AeroDbrSwap.sol";
 import {AeroDbrSwapExecutor} from "src/util/AeroDbrSwapExecutor.sol";
 import {IMarket} from "src/interfaces/IMarket.sol";
 import {Market} from "src/Market.sol";
@@ -42,14 +41,34 @@ contract DbrBuyHarness is DbrSwapHelper {
     }
 }
 
-contract ALEDbrSwapForkTest is Test {
+abstract contract ALEZeroTriDbrFork is Test {
     IERC20 internal constant DOLA = IERC20(0x865377367054516e17014CcdED1e7d814EDC9ce4);
     IERC20 internal constant DBR = IERC20(0xAD038Eb671c44b853887A7E32528FaB35dC5D710);
+    address internal constant TRI_DBR = 0x66da369fC5dBBa0774Da70546Bd20F2B242Cd34d;
+    address internal constant GOV = 0x926dF14a23BE491164dCF93f4c468A50ef659D5B;
+
+    function _forkWithoutTriDbr() internal {
+        vm.createSelectFork("mainnet", 26_642_905);
+        assertEq(block.chainid, 1);
+        _emptyPool(DOLA);
+        _emptyPool(DBR);
+        _emptyPool(IERC20(0x41D5D79431A913C4aE7d69a668ecdfE5fF9DFB68));
+        // Fail on any dependency on TriDBR, including deployment and quotes.
+        vm.etch(TRI_DBR, hex"60006000fd");
+    }
+
+    function _emptyPool(IERC20 token) private {
+        uint256 balance = token.balanceOf(TRI_DBR);
+        vm.prank(TRI_DBR);
+        assertTrue(token.transfer(address(0xdead), balance));
+        assertEq(token.balanceOf(TRI_DBR), 0);
+    }
+}
+
+contract ALEDbrSwapForkTest is ALEZeroTriDbrFork {
     IERC20 internal constant WETH = IERC20(0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2);
     address internal constant WETH_MARKET = 0x63Df5e23Db45a2066508318f172bA45B9CD37035;
-    address internal constant TRI_DBR = 0x66da369fC5dBBa0774Da70546Bd20F2B242Cd34d;
     address internal constant POOL = 0x602462247fF487FBf3E091f98D505F73a205e3A0;
-    address internal constant GOV = 0x926dF14a23BE491164dCF93f4c468A50ef659D5B;
     IAleQuoter internal constant QUOTER = IAleQuoter(0x1dDfeC5058180C207F55BB77D95AcDd0d8227868);
     ALE internal ale;
     AeroDbrSwapExecutor internal swap;
@@ -66,14 +85,7 @@ contract ALEDbrSwapForkTest is Test {
     address internal user;
 
     function setUp() public {
-        vm.createSelectFork("mainnet", 26_642_905);
-        assertEq(block.chainid, 1);
-        _emptyPool(DOLA);
-        _emptyPool(DBR);
-        _emptyPool(IERC20(0x41D5D79431A913C4aE7d69a668ecdfE5fF9DFB68));
-        // Fail on any dependency on TriDBR, including deployment and quotes.
-        vm.etch(TRI_DBR, hex"60006000fd");
-
+        _forkWithoutTriDbr();
         ale = new ALE(GOV);
         swap = new AeroDbrSwapExecutor(address(ale));
         vm.startPrank(GOV);
@@ -88,13 +100,6 @@ contract ALEDbrSwapForkTest is Test {
         user = vm.addr(USER_KEY);
         assertEq(user.code.length, 0);
         vm.deal(user, 10 ether);
-    }
-
-    function _emptyPool(IERC20 token) internal {
-        uint256 balance = token.balanceOf(TRI_DBR);
-        vm.prank(TRI_DBR);
-        assertTrue(token.transfer(address(0xdead), balance));
-        assertEq(token.balanceOf(TRI_DBR), 0);
     }
 
     function _quote(IERC20 input, uint256 amount) internal returns (uint256 out) {
@@ -120,9 +125,9 @@ contract ALEDbrSwapForkTest is Test {
         assertEq(swap.caller(), address(ale));
         assertEq(swap.POOL(), POOL);
         assertLe(address(ale).code.length, 24576);
-        vm.expectRevert(AeroDbrSwap.UnauthorizedCaller.selector);
+        vm.expectRevert(AeroDbrSwapExecutor.UnauthorizedCaller.selector);
         swap.buyDbr(1 ether, 1, user);
-        vm.expectRevert(AeroDbrSwap.UnauthorizedCaller.selector);
+        vm.expectRevert(AeroDbrSwapExecutor.UnauthorizedCaller.selector);
         swap.sellDbr(1 ether, 1, user);
         vm.expectRevert(DbrSwapHelper.UseExternalQuote.selector);
         ale.approximateDolaAndDbrNeeded(NET, 90 days, 8);
@@ -134,7 +139,7 @@ contract ALEDbrSwapForkTest is Test {
         uint256 amount = 5_000_000 ether;
         deal(address(DOLA), address(helper), amount);
         uint256 beforePool = DOLA.balanceOf(POOL);
-        vm.expectRevert(AeroDbrSwap.IncompleteSwap.selector);
+        vm.expectRevert(AeroDbrSwapExecutor.IncompleteSwap.selector);
         helper.buy(amount, 1, user);
         assertEq(DOLA.balanceOf(address(helper)), amount);
         assertEq(DOLA.balanceOf(POOL), beforePool);
@@ -147,7 +152,7 @@ contract ALEDbrSwapForkTest is Test {
         assertTrue(DBR.transfer(user, amount));
         vm.startPrank(user, user);
         DBR.approve(address(ale), amount);
-        vm.expectRevert(AeroDbrSwap.IncompleteSwap.selector);
+        vm.expectRevert(AeroDbrSwapExecutor.IncompleteSwap.selector);
         ale.sellDbrAndRepayOnBehalf(MARKET, 1 ether, 1, amount);
         vm.stopPrank();
         assertEq(DBR.balanceOf(user), amount);

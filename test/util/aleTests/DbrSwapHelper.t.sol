@@ -128,6 +128,10 @@ contract DbrSwapHelperTest is Test {
         vm.expectRevert(DbrSwapHelper.InvalidDbrOrder.selector);
         helper.buy(1, 1, address(0));
         vm.expectRevert(DbrSwapHelper.InvalidDbrOrder.selector);
+        helper.buy(1, 1, address(route));
+        vm.expectRevert(DbrSwapHelper.InvalidDbrOrder.selector);
+        helper.sell(1, 1, address(route));
+        vm.expectRevert(DbrSwapHelper.InvalidDbrOrder.selector);
         helper.buy(0, 1, address(this));
     }
 
