@@ -5,6 +5,7 @@ import {Test} from "forge-std/Test.sol";
 import {ALE} from "src/util/ALE.sol";
 import {DbrSwapHelper, IDbrBalances} from "src/util/DbrSwapHelper.sol";
 import {IDbrSwap} from "src/interfaces/IDbrSwap.sol";
+import {AeroDbrSwap} from "src/util/AeroDbrSwap.sol";
 import {AeroDbrSwapExecutor} from "src/util/AeroDbrSwapExecutor.sol";
 import {IMarket} from "src/interfaces/IMarket.sol";
 import {Market} from "src/Market.sol";
@@ -139,7 +140,7 @@ contract ALEDbrSwapForkTest is ALEZeroTriDbrFork {
         uint256 amount = 5_000_000 ether;
         deal(address(DOLA), address(helper), amount);
         uint256 beforePool = DOLA.balanceOf(POOL);
-        vm.expectRevert(AeroDbrSwapExecutor.IncompleteSwap.selector);
+        vm.expectRevert(AeroDbrSwap.IncompleteSwap.selector);
         helper.buy(amount, 1, user);
         assertEq(DOLA.balanceOf(address(helper)), amount);
         assertEq(DOLA.balanceOf(POOL), beforePool);
@@ -152,7 +153,7 @@ contract ALEDbrSwapForkTest is ALEZeroTriDbrFork {
         assertTrue(DBR.transfer(user, amount));
         vm.startPrank(user, user);
         DBR.approve(address(ale), amount);
-        vm.expectRevert(AeroDbrSwapExecutor.IncompleteSwap.selector);
+        vm.expectRevert(AeroDbrSwap.IncompleteSwap.selector);
         ale.sellDbrAndRepayOnBehalf(MARKET, 1 ether, 1, amount);
         vm.stopPrank();
         assertEq(DBR.balanceOf(user), amount);
