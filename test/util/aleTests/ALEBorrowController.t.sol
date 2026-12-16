@@ -133,7 +133,7 @@ contract ALEBorrowControllerTest is FiRMBaseTest {
         internal
         returns (ALE ale, MockExchangeProxy exchangeProxy, uint256 boughtCollateral)
     {
-        ale = new ALE(address(dbrPool), gov);
+        ale = new ALE(gov);
         exchangeProxy = new MockExchangeProxy(address(oracle), address(DOLA));
         vm.etch(address(ale.flash()), address(new BorrowTestFlashLender()).code);
         gibDOLA(address(ale.flash()), DOLA_AMOUNT);
@@ -276,7 +276,7 @@ contract ALEBorrowControllerTest is FiRMBaseTest {
 
     function _expectBorrowGuards(address caller) internal {
         CurveHelper helper = new CurveHelper(address(dbrPool), gov);
-        ALE ale = new ALE(address(dbrPool), gov);
+        ALE ale = new ALE(gov);
         IMarket firmMarket = IMarket(address(market));
         ALE.Permit memory permit;
         ALE.DBRHelper memory dbrPurchase;

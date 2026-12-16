@@ -3,7 +3,7 @@ pragma solidity ^0.8.0;
 
 import "src/interfaces/IMarket.sol";
 import "src/interfaces/IPendleHelper.sol";
-import {CurveHelper} from "src/util/CurveHelper.sol";
+import {DbrSwapHelper} from "src/util/DbrSwapHelper.sol";
 import {ReentrancyGuard} from "lib/openzeppelin-contracts/contracts/utils/ReentrancyGuard.sol";
 import {IERC20} from "lib/openzeppelin-contracts/contracts/token/ERC20/IERC20.sol";
 import {SafeERC20} from "lib/openzeppelin-contracts/contracts/token/ERC20/utils/SafeERC20.sol";
@@ -50,7 +50,7 @@ interface IERC3156FlashLender {
 // Accelerated leverage engine
 contract ALE is
     ReentrancyGuard,
-    CurveHelper,
+    DbrSwapHelper,
     IERC3156FlashBorrower
 {
     using SafeERC20 for IERC20;
@@ -151,10 +151,7 @@ contract ALE is
     // or with DOLA curve LPs, LP token is the collateral and DOLA is the token to be swapped from/to
     mapping(address => Market) public markets;
 
-    constructor(
-        address _pool,
-        address _gov
-    ) CurveHelper(_pool, _gov) {}
+    constructor(address _gov) DbrSwapHelper(_gov) {}
 
     /// @notice Allow an exchange proxy
     /// @param _proxy The proxy address

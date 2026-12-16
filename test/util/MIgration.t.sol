@@ -15,7 +15,7 @@ contract MigrationTest is Test, ConfigAddr {
         string memory url = vm.rpcUrl("mainnet");
         vm.createSelectFork(url);
       
-        ale = new ALE(newTriDBRAddr, address(this));
+        ale = new ALE(address(this));
         dbrHelper = new DbrHelper(newTriDBRAddr, address(this));
         migration = new Migration(address(ale),address(dbrHelper));
         ale.setPendingGov(address(migration));

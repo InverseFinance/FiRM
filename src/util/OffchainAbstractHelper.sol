@@ -47,7 +47,7 @@ abstract contract OffchainAbstractHelper {
 
     /**
     @notice Approximates the amount of additional DOLA and DBR needed to sustain dolaBorrowAmount over the period
-    @dev Larger number of iterations increases both accuracy of the approximation and gas cost. This method should not be called in smart contract code.
+    @dev Only supported by helpers with an on-chain estimator. For ALE, quote the configured DBR swap off-chain.
     @param dolaBorrowAmount The amount of DOLA the user wishes to borrow before covering DBR expenses
     @param minDbr The amount of seconds the user wish to borrow the DOLA for
     @param iterations The amount of approximation iterations.
@@ -57,13 +57,11 @@ abstract contract OffchainAbstractHelper {
 
     /**
     @notice Borrows on behalf of the caller, buying the necessary DBR to pay for the loan over the period, by borrowing aditional funds to pay for the necessary DBR
-    @dev Has to borrow the dolaForDbr amount due to how the market's borrowOnBehalf functions, and repay the excess at the end of the call resulting in a weird repay event
+    @dev The signed amount includes the DOLA spent on DBR. Size the purchase against the total debt.
     @param market Market the caller wishes to borrow from
     @param dolaAmount Amount the caller wants to end up with at their disposal
-    @param dolaForDbr The max amount of debt the caller is willing to end up with
-     This is a sensitive parameter and should be reasonably low to prevent sandwhiching.
-     A good estimate can be calculated given the approximateDolaAndDbrNeeded function, though should be set slightly higher.
-    @param minDbr The minDbr the caller wish to borrow for
+    @param dolaForDbr Exact amount of additional DOLA to borrow and spend on DBR
+    @param minDbr Minimum DBR to receive
     @param deadline Deadline of the signature
     @param v V parameter of the signature
     @param r R parameter of the signature
@@ -93,13 +91,11 @@ abstract contract OffchainAbstractHelper {
 
     /**
     @notice Deposits collateral and borrows on behalf of the caller, buying the necessary DBR to pay for the loan over the period, by borrowing aditional funds to pay for the necessary DBR
-    @dev Has to borrow the dolaForDbr amount due to how the market's borrowOnBehalf functions, and repay the excess at the end of the call resulting in a weird repay event
+    @dev The signed amount includes the DOLA spent on DBR. Size the purchase against the total debt.
     @param market Market the caller wish to deposit to and borrow from
     @param dolaAmount Amount the caller wants to end up with at their disposal
-    @param dolaForDbr The max amount of debt the caller is willing to take on to buy dbr
-     This is a sensitive parameter and should be reasonably low to prevent sandwhiching.
-     A good estimate can be calculated given the approximateDolaAndDbrNeeded function, though should be set slightly higher.
-    @param minDbr The minDbr the caller wish to borrow for
+    @param dolaForDbr Exact amount of additional DOLA to borrow and spend on DBR
+    @param minDbr Minimum DBR to receive
     @param deadline Deadline of the signature
     @param v V parameter of the signature
     @param r R parameter of the signature
@@ -131,13 +127,11 @@ abstract contract OffchainAbstractHelper {
     /**
     @notice Deposits native eth as collateral and borrows on behalf of the caller,
     buying the necessary DBR to pay for the loan over the period, by borrowing aditional funds to pay for the necessary DBR
-    @dev Has to borrow the dolaForDbr amount due to how the market's borrowOnBehalf functions, and repay the excess at the end of the call resulting in a weird repay event
+    @dev The signed amount includes the DOLA spent on DBR. Size the purchase against the total debt.
     @param market Market the caller wish to deposit to and borrow from
     @param dolaAmount Amount the caller wants to end up with at their disposal
-    @param dolaForDbr The max amount of debt the caller is willing to end up with
-     This is a sensitive parameter and should be reasonably low to prevent sandwhiching.
-     A good estimate can be calculated given the approximateDolaAndDbrNeeded function, though should be set slightly higher.
-    @param minDbr The minDbr the caller wish to borrow for
+    @param dolaForDbr Exact amount of additional DOLA to borrow and spend on DBR
+    @param minDbr Minimum DBR to receive
     @param deadline Deadline of the signature
     @param v V parameter of the signature
     @param r R parameter of the signature

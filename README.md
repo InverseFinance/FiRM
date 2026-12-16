@@ -44,7 +44,9 @@ To generate a coverage summary run `forge coverage`, and `forge coverage --repro
 
 ## Deploy replacement borrowing helpers
 
-The deployed ALE exposes its release string through `version()`.
+The deployed ALE exposes its release string through `version()`. The script installs an Ethereum Aero CL50 executor bound to the new ALE. Only the standalone Curve helpers copy their DBR pool settings from the source.
+
+Read `dbrSwap()` to identify the active route. Quote off-chain before signing and include the DBR purchase cost in the debt when checking coverage at the minimum fill. The new ALE's `approximateDolaAndDbrNeeded` reverts with `UseExternalQuote`. Governance can switch routes with `setDbrSwap` after verifying the executor, its caller and frontend support.
 
 The ALE deployment script copies settings from existing mainnet helpers. Prepare a reviewed list of supported markets from the source ALE, including markets that still need a deleveraging path. Review the enabled exchange proxies used by those markets and any standalone Curve helpers that need replacement.
 
@@ -58,11 +60,11 @@ Set these inputs in the deployment environment.
 | `ALE_EXCHANGE_PROXIES` | Comma-separated list of enabled source proxies, required when any listed market uses a proxy |
 | `CURVE_HELPER_SOURCES` | Optional comma-separated list of standalone Curve helpers to replace |
 | `ALE_GOV` | Final governance address, defaulting to Inverse Finance governance |
-| `ALE_DBR_POOL` | Optional constructor bootstrap pool. Each replacement receives its final pool and token indexes from its source. |
+| `ALE_DBR_POOL` | Optional constructor bootstrap pool for standalone Curve helpers only |
 
 Simulate with `forge script scripts/ALEDeploy.s.sol:ALEDeploy --rpc-url mainnet`. For an approved deployment, append `--slow --broadcast` so each transaction succeeds before Forge sends the next one. Keep the Forge receipts and the printed addresses for governance.
 
-If a broadcast stops partway through, call the same script with `--sig 'resume(address,address[])'` followed by the replacement ALE address and the replacement Curve addresses in source order. Pass the zero address for each deployment that did not land. Use the same build and configuration inputs, then simulate before broadcasting the remaining work.
+If a broadcast stops partway through, call the same script with `--sig 'resume(address,address[])'` followed by the replacement ALE address and the replacement Curve addresses in source order. Pass the zero address for each deployment that did not land. Use the same build and configuration inputs, then simulate before broadcasting the remaining work. If the executor was deployed but the setter did not land, resuming deploys a fresh executor.
 
 Before governance claims each replacement, run the script with `--sig 'verify(address,address[])'` and the replacement addresses against mainnet. Compare the live settings to the reviewed source configuration. Governance calls `claimPendingGov()` on each replacement and calls `setALE(newALE)` on any reused Pendle converter that is bound to the old ALE.
 
