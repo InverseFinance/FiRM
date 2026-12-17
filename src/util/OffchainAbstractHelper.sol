@@ -173,13 +173,9 @@ abstract contract OffchainAbstractHelper {
         uint dbrBal = DBR.balanceOf(msg.sender);
 
         //If user has less DBR than ordered, sell what's available
-        if(dbrAmountToSell > dbrBal){
-            DBR.transferFrom(msg.sender, address(this), dbrBal);
-            _sellDbr(dbrBal, minDolaFromDbr, address(this));
-        } else {
-            DBR.transferFrom(msg.sender, address(this), dbrAmountToSell);
-            _sellDbr(dbrAmountToSell, minDolaFromDbr, address(this));
-        }
+        uint sellAmount = dbrBal < dbrAmountToSell ? dbrBal : dbrAmountToSell;
+        DBR.transferFrom(msg.sender, address(this), sellAmount);
+        _sellDbr(sellAmount, minDolaFromDbr, address(this));
 
         uint debt = market.debts(msg.sender);
         uint dolaBal = DOLA.balanceOf(address(this));

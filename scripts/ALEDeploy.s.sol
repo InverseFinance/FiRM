@@ -183,8 +183,8 @@ contract ALEDeploy is Script {
         view
     {
         address swap = address(ale.dbrSwap());
-        if (swap.codehash != keccak256(vm.getDeployedCode("AeroDbrSwapExecutor.sol:AeroDbrSwapExecutor"))
-            || ale.dbrSwap().caller() != address(ale)) revert InvalidReplacement(swap);
+        if (swap.codehash != keccak256(type(AeroDbrSwapExecutor).runtimeCode)
+            || AeroDbrSwapExecutor(swap).caller() != address(ale)) revert InvalidReplacement(swap);
         for (uint256 i; i < config.markets.length; ++i) {
             address market = config.markets[i];
             if (!_marketMatches(ale, market, config.marketSettings[i])) revert MarketMismatch(market);

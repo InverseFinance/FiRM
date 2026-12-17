@@ -367,10 +367,12 @@ contract ALEDbrSwapForkTest is ALEZeroTriDbrFork {
         _borrow();
         ALE.Permit memory p = _permit(WITHDRAW, 1 ether);
         uint256 beforePool = DOLA.balanceOf(POOL);
-        uint256 available = DBR.balanceOf(user);
+        uint256 requested = DBR.balanceOf(user);
+        vm.warp(block.timestamp + 12);
+        assertLt(DBR.balanceOf(user), requested);
         vm.startPrank(user, user);
-        DBR.approve(address(ale), available);
-        ale.sellDbrRepayAndWithdrawOnBehalf(MARKET, 1 ether, 1 ether, available + 1, 1 ether, p.deadline, p.v, p.r, p.s);
+        DBR.approve(address(ale), requested);
+        ale.sellDbrRepayAndWithdrawOnBehalf(MARKET, 1 ether, 1 ether, requested, 1 ether, p.deadline, p.v, p.r, p.s);
         vm.stopPrank();
 
         uint256 proceeds = beforePool - DOLA.balanceOf(POOL);
