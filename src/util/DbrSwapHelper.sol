@@ -26,7 +26,7 @@ abstract contract DbrSwapHelper is Ownable, OffchainAbstractHelper {
     constructor(address _gov) Ownable(_gov) {}
 
     function setDbrSwap(IDbrSwap swap) external onlyGov {
-        if (address(swap).code.length == 0 || swap.caller() != address(this)) revert InvalidDbrSwap();
+        if (address(swap).code.length == 0 || address(swap) == address(this)) revert InvalidDbrSwap();
         emit NewDbrSwap(address(dbrSwap), address(swap));
         dbrSwap = swap;
     }

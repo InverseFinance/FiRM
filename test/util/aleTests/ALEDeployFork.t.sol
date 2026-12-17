@@ -13,10 +13,13 @@ contract ALEDeployForkTest is ALEZeroTriDbrFork {
     address internal constant PROXY = 0xF75584eF6673aD213a685a1B58Cc0330B8eA22Cf;
     uint256 internal constant DEPLOYER_KEY = uint256(keccak256("test deployer"));
     ALEDeploy internal script;
+    AeroDbrSwapExecutor internal executor;
 
     function setUp() public {
         _forkWithoutTriDbr();
         script = new ALEDeploy();
+        executor = new AeroDbrSwapExecutor();
+        vm.setEnv("ALE_DBR_EXECUTOR", vm.toString(address(executor)));
         vm.setEnv("PRIVATE_KEY", vm.toString(DEPLOYER_KEY));
         vm.setEnv("ALE_GOV", vm.toString(GOV));
         vm.setEnv("ALE_SOURCE", vm.toString(SOURCE));
@@ -29,7 +32,7 @@ contract ALEDeployForkTest is ALEZeroTriDbrFork {
         assertEq(address(pending.dbrSwap()), address(0));
         (ALE resumed, CurveHelper[] memory helpers) = script.resume(pending, new CurveHelper[](0));
         assertEq(address(resumed), address(pending));
-        assertEq(resumed.dbrSwap().caller(), address(resumed));
+        assertEq(address(resumed.dbrSwap()), address(executor));
         script.verify(resumed, helpers);
     }
 
@@ -41,6 +44,15 @@ contract ALEDeployForkTest is ALEZeroTriDbrFork {
         script.verify(ale, helpers);
     }
 
+    function testRejectsDifferentExecutorWithIdenticalCode() public {
+        (ALE ale, CurveHelper[] memory helpers) = script.run();
+        AeroDbrSwapExecutor other = new AeroDbrSwapExecutor();
+        vm.prank(ale.gov());
+        ale.setDbrSwap(other);
+        vm.expectRevert(abi.encodeWithSelector(ALEDeploy.InvalidReplacement.selector, address(other)));
+        script.verify(ale, helpers);
+    }
+
     function testDeploymentAndResumeWithoutCurveReads() public {
         (ALE ale, CurveHelper[] memory helpers) = script.run();
         script.verify(ale, helpers);
@@ -48,7 +60,7 @@ contract ALEDeployForkTest is ALEZeroTriDbrFork {
         assertEq(ale.pendingGov(), GOV);
         assertTrue(ale.isExchangeProxy(PROXY));
         address swap = address(ale.dbrSwap());
-        assertEq(AeroDbrSwapExecutor(swap).caller(), address(ale));
+        assertEq(swap, address(executor));
         (ALE resumed,) = script.resume(ale, helpers);
         assertEq(address(resumed), address(ale));
         assertEq(address(resumed.dbrSwap()), swap);

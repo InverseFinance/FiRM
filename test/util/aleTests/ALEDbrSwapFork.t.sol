@@ -5,7 +5,7 @@ import {Test} from "forge-std/Test.sol";
 import {ALE} from "src/util/ALE.sol";
 import {DbrSwapHelper, IDbrBalances} from "src/util/DbrSwapHelper.sol";
 import {IDbrSwap} from "src/interfaces/IDbrSwap.sol";
-import {AeroDbrSwap} from "src/util/AeroDbrSwap.sol";
+import {DbrHelper} from "src/util/DbrHelper.sol";
 import {AeroDbrSwapExecutor} from "src/util/AeroDbrSwapExecutor.sol";
 import {IMarket} from "src/interfaces/IMarket.sol";
 import {Market} from "src/Market.sol";
@@ -88,7 +88,7 @@ contract ALEDbrSwapForkTest is ALEZeroTriDbrFork {
     function setUp() public {
         _forkWithoutTriDbr();
         ale = new ALE(GOV);
-        swap = new AeroDbrSwapExecutor(address(ale));
+        swap = new AeroDbrSwapExecutor();
         vm.startPrank(GOV);
         ale.setDbrSwap(swap);
         ale.setMarket(WETH_MARKET, address(WETH), address(0), true);
@@ -121,26 +121,74 @@ contract ALEDbrSwapForkTest is ALEZeroTriDbrFork {
         assertEq(DBR.balanceOf(TRI_DBR), 0);
     }
 
-    function testRouteIsBoundToThisAle() public {
+    function testConfiguredRouteUsesExternalQuote() public {
         assertEq(address(ale.dbrSwap()), address(swap));
-        assertEq(swap.caller(), address(ale));
         assertEq(swap.POOL(), POOL);
         assertLe(address(ale).code.length, 24576);
-        vm.expectRevert(AeroDbrSwapExecutor.UnauthorizedCaller.selector);
-        swap.buyDbr(1 ether, 1, user);
-        vm.expectRevert(AeroDbrSwapExecutor.UnauthorizedCaller.selector);
-        swap.sellDbr(1 ether, 1, user);
         vm.expectRevert(DbrSwapHelper.UseExternalQuote.selector);
         ale.approximateDolaAndDbrNeeded(NET, 90 days, 8);
     }
 
+    function testPublicSwapsChargeTheCallerAndPayTheReceiver() public {
+        address receiver = address(0xb0b);
+        deal(address(DOLA), user, 1 ether);
+        uint256 quote = _quote(DOLA, 1 ether);
+        vm.startPrank(user);
+        DOLA.approve(address(swap), 1 ether);
+        uint256 out = swap.buyDbr(1 ether, quote, receiver);
+        vm.stopPrank();
+        assertEq(DOLA.balanceOf(user), 0);
+        assertEq(DBR.balanceOf(receiver), out);
+
+        uint256 proceeds = _quote(DBR, out);
+        vm.startPrank(receiver);
+        DBR.approve(address(swap), out);
+        assertEq(swap.sellDbr(out, proceeds, user), proceeds);
+        vm.stopPrank();
+        assertEq(DOLA.balanceOf(user), proceeds);
+        assertEq(DBR.balanceOf(receiver), 0);
+        _assertClean();
+    }
+
+    function testPublicSwapsRejectInvalidOrders() public {
+        vm.expectRevert(AeroDbrSwapExecutor.InvalidReceiver.selector);
+        swap.buyDbr(1 ether, 1, address(0));
+        vm.expectRevert(AeroDbrSwapExecutor.InvalidReceiver.selector);
+        swap.sellDbr(1 ether, 1, address(swap));
+        vm.expectRevert(AeroDbrSwapExecutor.InvalidAmount.selector);
+        swap.buyDbr(1 ether, 0, user);
+        vm.expectRevert(AeroDbrSwapExecutor.InvalidAmount.selector);
+        swap.sellDbr(0, 1, user);
+    }
+
+    function testSharedExecutorCanBeReplacedIndependently() public {
+        DbrHelper rewards = DbrHelper(swap.REWARDS_HELPER());
+        vm.prank(GOV);
+        rewards.setCurvePool(address(swap), 0, 1, 2);
+        _borrow();
+        assertEq(DBR.allowance(address(rewards), address(swap)), type(uint256).max);
+        _assertClean();
+
+        AeroDbrSwapExecutor next = new AeroDbrSwapExecutor();
+        vm.startPrank(GOV);
+        ale.setDbrSwap(next);
+        assertEq(address(rewards.curvePool()), address(swap));
+        ale.setDbrSwap(swap);
+        rewards.setCurvePool(address(next), 0, 1, 2);
+        vm.stopPrank();
+        assertEq(address(ale.dbrSwap()), address(swap));
+        assertEq(DBR.allowance(address(rewards), address(swap)), 0);
+        assertEq(DBR.allowance(address(rewards), address(next)), type(uint256).max);
+    }
+
+
     function testPartialBuyReverts() public {
         DbrBuyHarness helper = new DbrBuyHarness();
-        helper.setDbrSwap(new AeroDbrSwapExecutor(address(helper)));
+        helper.setDbrSwap(new AeroDbrSwapExecutor());
         uint256 amount = 5_000_000 ether;
         deal(address(DOLA), address(helper), amount);
         uint256 beforePool = DOLA.balanceOf(POOL);
-        vm.expectRevert(AeroDbrSwap.IncompleteSwap.selector);
+        vm.expectRevert(AeroDbrSwapExecutor.IncompleteSwap.selector);
         helper.buy(amount, 1, user);
         assertEq(DOLA.balanceOf(address(helper)), amount);
         assertEq(DOLA.balanceOf(POOL), beforePool);
@@ -153,7 +201,7 @@ contract ALEDbrSwapForkTest is ALEZeroTriDbrFork {
         assertTrue(DBR.transfer(user, amount));
         vm.startPrank(user, user);
         DBR.approve(address(ale), amount);
-        vm.expectRevert(AeroDbrSwap.IncompleteSwap.selector);
+        vm.expectRevert(AeroDbrSwapExecutor.IncompleteSwap.selector);
         ale.sellDbrAndRepayOnBehalf(MARKET, 1 ether, 1, amount);
         vm.stopPrank();
         assertEq(DBR.balanceOf(user), amount);
@@ -165,7 +213,7 @@ contract ALEDbrSwapForkTest is ALEZeroTriDbrFork {
         vm.warp(block.timestamp + 365 days);
         assertEq(DBR.balanceOf(user), 0);
         DbrBuyHarness helper = new DbrBuyHarness();
-        helper.setDbrSwap(new AeroDbrSwapExecutor(address(helper)));
+        helper.setDbrSwap(new AeroDbrSwapExecutor());
         deal(address(DOLA), address(helper), 1 ether);
         uint256 beforeDbr = IDbrBalances(address(DBR)).balances(user);
         uint256 out = _quote(DOLA, 1 ether);
@@ -260,7 +308,7 @@ contract ALEDbrSwapForkTest is ALEZeroTriDbrFork {
 
     function testReplacementAndPreexistingDust() public {
         AeroDbrSwapExecutor previous = swap;
-        swap = new AeroDbrSwapExecutor(address(ale));
+        swap = new AeroDbrSwapExecutor();
         vm.prank(GOV);
         ale.setDbrSwap(swap);
         deal(address(DOLA), address(swap), 1 ether);

@@ -22,7 +22,7 @@ contract CurveTestALE is ALE {
 }
 
 contract CurveTestSwap is CurveHelper, IDbrSwap {
-    address public immutable override caller;
+    address immutable caller;
 
     constructor(address pool) CurveHelper(pool, msg.sender) {
         caller = msg.sender;

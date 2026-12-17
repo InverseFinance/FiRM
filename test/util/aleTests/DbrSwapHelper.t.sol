@@ -32,7 +32,7 @@ contract SwapHarness is DbrSwapHelper {
 }
 
 contract TestDbrSwap is IDbrSwap {
-    address public immutable override caller;
+    address immutable caller;
     SwapToken immutable dola;
     SwapToken immutable dbr;
 
@@ -93,15 +93,14 @@ contract DbrSwapHelperTest is Test {
         helper.buy(1, 1, address(this));
     }
 
-    function testOnlyGovCanSetMatchingRoute() public {
+    function testOnlyGovCanSetRoute() public {
         vm.prank(address(1));
         vm.expectRevert(Ownable.NotGov.selector);
         helper.setDbrSwap(route);
         vm.expectRevert(DbrSwapHelper.InvalidDbrSwap.selector);
         helper.setDbrSwap(IDbrSwap(address(0)));
-        TestDbrSwap other = new TestDbrSwap(address(this), DOLA, DBR);
         vm.expectRevert(DbrSwapHelper.InvalidDbrSwap.selector);
-        helper.setDbrSwap(other);
+        helper.setDbrSwap(IDbrSwap(address(helper)));
         assertEq(address(helper.dbrSwap()), address(0));
     }
 

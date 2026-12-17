@@ -23,6 +23,7 @@ contract ALEDeploy is Script {
     struct Configuration {
         address governance;
         ALE source;
+        AeroDbrSwapExecutor executor;
         address[] markets;
         ALE.Market[] marketSettings;
         address[] exchangeProxies;
@@ -107,6 +108,10 @@ contract ALEDeploy is Script {
         if (config.governance == address(0)) revert InvalidGovernance();
         config.source = ALE(payable(vm.envAddress("ALE_SOURCE")));
         if (address(config.source).code.length == 0) revert InvalidSource(address(config.source));
+        config.executor = AeroDbrSwapExecutor(vm.envAddress("ALE_DBR_EXECUTOR"));
+        if (address(config.executor).codehash != keccak256(type(AeroDbrSwapExecutor).runtimeCode)) {
+            revert InvalidReplacement(address(config.executor));
+        }
         config.markets = vm.envAddress("ALE_MARKETS", ",");
         if (config.markets.length == 0) revert MarketsRequired();
         _checkDuplicates(config.markets);
@@ -158,7 +163,7 @@ contract ALEDeploy is Script {
     }
 
     function _configureALE(Configuration memory config, ALE ale) internal {
-        if (address(ale.dbrSwap()) == address(0)) ale.setDbrSwap(new AeroDbrSwapExecutor(address(ale)));
+        if (address(ale.dbrSwap()) == address(0)) ale.setDbrSwap(config.executor);
         for (uint256 i; i < config.exchangeProxies.length; ++i) {
             address proxy = config.exchangeProxies[i];
             if (!ale.isExchangeProxy(proxy)) ale.allowProxy(proxy);
@@ -183,8 +188,7 @@ contract ALEDeploy is Script {
         view
     {
         address swap = address(ale.dbrSwap());
-        if (swap.codehash != keccak256(type(AeroDbrSwapExecutor).runtimeCode)
-            || AeroDbrSwapExecutor(swap).caller() != address(ale)) revert InvalidReplacement(swap);
+        if (swap != address(config.executor)) revert InvalidReplacement(swap);
         for (uint256 i; i < config.markets.length; ++i) {
             address market = config.markets[i];
             if (!_marketMatches(ale, market, config.marketSettings[i])) revert MarketMismatch(market);
