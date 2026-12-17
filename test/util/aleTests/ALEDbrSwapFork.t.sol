@@ -121,12 +121,10 @@ contract ALEDbrSwapForkTest is ALEZeroTriDbrFork {
         assertEq(DBR.balanceOf(TRI_DBR), 0);
     }
 
-    function testConfiguredRouteUsesExternalQuote() public {
+    function testConfiguredRoute() public view {
         assertEq(address(ale.dbrSwap()), address(swap));
         assertEq(swap.POOL(), POOL);
         assertLe(address(ale).code.length, 24576);
-        vm.expectRevert(DbrSwapHelper.UseExternalQuote.selector);
-        ale.approximateDolaAndDbrNeeded(NET, 90 days, 8);
     }
 
     function testPublicSwapsChargeTheCallerAndPayTheReceiver() public {

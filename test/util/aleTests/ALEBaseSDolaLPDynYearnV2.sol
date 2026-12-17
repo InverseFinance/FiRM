@@ -5,11 +5,12 @@ import {CurveSDolaLPHelperDynamic} from "src/util/CurveSDolaLPHelperDynamic.sol"
 import "test/marketForkTests/MarketForkTest.sol";
 import {console} from "forge-std/console.sol";
 import {ALE} from "src/util/ALE.sol";
+import {CurveTestALE} from "test/util/aleTests/CurveTestALE.sol";
 import {YearnVaultV2Helper, IYearnVaultV2} from "src/util/YearnVaultV2Helper.sol";
 import {ERC4626} from "@openzeppelin/contracts/token/ERC20/extensions/ERC4626.sol";
 
 abstract contract ALEBaseSDolaLPDynYearnV2Test is MarketForkTest {
-    ALE ale;
+    CurveTestALE ale;
     address userPk = vm.addr(1);
     CurveSDolaLPHelperDynamic helper;
     address userPkEscrow;

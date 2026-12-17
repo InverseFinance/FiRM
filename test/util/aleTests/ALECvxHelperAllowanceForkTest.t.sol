@@ -22,7 +22,7 @@ contract ALECvxHelperAllowanceForkTest is MarketForkTest {
     address cvxFeedAddr = 0xd962fC30A72A84cE50161031391756Bf2876Af5D;
 
     MockExchangeProxy exchangeProxy;
-    ALE ale;
+    CurveTestALE ale;
     IFlashMinter flash;
 
     function setUp() public {
@@ -197,7 +197,7 @@ contract ALECvxHelperAllowanceForkTest is MarketForkTest {
         // The helper flow must keep working for markets never configured via
         // setMarket (standalone helper semantics: exact approval, fully consumed)
         vm.startPrank(gov, gov);
-        ALE freshAle = new CurveTestALE(newTriDBRAddr, gov);
+        CurveTestALE freshAle = new CurveTestALE(newTriDBRAddr, gov);
         borrowController.allow(address(freshAle));
         vm.stopPrank();
 

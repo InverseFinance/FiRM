@@ -46,16 +46,6 @@ abstract contract OffchainAbstractHelper {
     function _sellDbr(uint amount, uint minOut, address receiver) internal virtual;
 
     /**
-    @notice Approximates the amount of additional DOLA and DBR needed to sustain dolaBorrowAmount over the period
-    @dev Only supported by helpers with an on-chain estimator. For ALE, quote the configured DBR swap off-chain.
-    @param dolaBorrowAmount The amount of DOLA the user wishes to borrow before covering DBR expenses
-    @param minDbr The amount of seconds the user wish to borrow the DOLA for
-    @param iterations The amount of approximation iterations.
-    @return Tuple of (dolaNeeded, dbrNeeded) representing the total dola needed to pay for the DBR and pay out dolaBorrowAmount and the dbrNeeded to sustain the loan over the period
-    */
-    function approximateDolaAndDbrNeeded(uint dolaBorrowAmount, uint minDbr, uint iterations) public view virtual returns(uint, uint);
-
-    /**
     @notice Borrows on behalf of the caller, buying the necessary DBR to pay for the loan over the period, by borrowing aditional funds to pay for the necessary DBR
     @dev The signed amount includes the DOLA spent on DBR. Size the purchase against the total debt.
     @param market Market the caller wishes to borrow from

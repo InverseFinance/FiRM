@@ -6,6 +6,7 @@ import "test/marketForkTests/MarketForkTest.sol";
 import {console} from "forge-std/console.sol";
 import {IMultiMarketTransformHelper} from "src/interfaces/IMultiMarketTransformHelper.sol";
 import {ALE} from "src/util/ALE.sol";
+import {CurveTestALE} from "test/util/aleTests/CurveTestALE.sol";
 import {YearnVaultV2Helper, IYearnVaultV2} from "src/util/YearnVaultV2Helper.sol";
 
 interface IFlashMinter {
@@ -23,7 +24,7 @@ interface ICurve {
     ) external returns (uint256);
 }
 abstract contract ALEBaseDolaLPDynYearnV2Test is MarketForkTest {
-    ALE ale;
+    CurveTestALE ale;
     IFlashMinter flash;
     address userPk = vm.addr(1);
     CurveDolaLPHelperDynamic helper;

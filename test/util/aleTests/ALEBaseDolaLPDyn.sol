@@ -6,6 +6,7 @@ import "test/marketForkTests/DolasUSDsConvexMarketForkTest.t.sol";
 import {console} from "forge-std/console.sol";
 import {IMultiMarketTransformHelper} from "src/interfaces/IMultiMarketTransformHelper.sol";
 import {ALE} from "src/util/ALE.sol";
+import {CurveTestALE} from "test/util/aleTests/CurveTestALE.sol";
 import {ConfigAddr} from "test/ConfigAddr.sol";
 import {Test} from "forge-std/Test.sol";
 import {MarketForkTest} from "test/marketForkTests/MarketForkTest.sol";
@@ -19,7 +20,7 @@ interface IFlashMinter {
 }
 
 abstract contract ALEBaseDolaLPDynTest is MarketForkTest {
-    ALE ale;
+    CurveTestALE ale;
     IFlashMinter flash;
     address userPk = vm.addr(1);
     CurveDolaLPHelperDynamic helper;

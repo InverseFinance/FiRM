@@ -21,7 +21,6 @@ abstract contract DbrSwapHelper is Ownable, OffchainAbstractHelper {
     error InvalidDbrSwap();
     error InvalidDbrOrder();
     error IncompleteDbrSwap();
-    error UseExternalQuote();
 
     constructor(address _gov) Ownable(_gov) {}
 
@@ -31,26 +30,15 @@ abstract contract DbrSwapHelper is Ownable, OffchainAbstractHelper {
         dbrSwap = swap;
     }
 
-    /// @dev Size the purchase off-chain against the active route, including the cost in the debt.
-    function approximateDolaAndDbrNeeded(uint256, uint256, uint256)
-        public
-        view
-        virtual
-        override
-        returns (uint256, uint256)
-    {
-        revert UseExternalQuote();
-    }
-
     function _buyDbr(uint256 amount, uint256 minOut, address receiver) internal override {
-        _swap(true, amount, minOut, receiver);
+        _swap(IERC20(address(DOLA)), amount, minOut, receiver);
     }
 
     function _sellDbr(uint256 amount, uint256 minOut, address receiver) internal override {
-        _swap(false, amount, minOut, receiver);
+        _swap(IERC20(address(DBR)), amount, minOut, receiver);
     }
 
-    function _swap(bool buying, uint256 amount, uint256 minOut, address receiver) private {
+    function _swap(IERC20 inputToken, uint256 amount, uint256 minOut, address receiver) private {
         if (amount == 0 && minOut == 0) return;
         IDbrSwap swap = dbrSwap;
         if (amount == 0 || minOut == 0 || receiver == address(0) || receiver == address(swap)) {
@@ -58,19 +46,16 @@ abstract contract DbrSwapHelper is Ownable, OffchainAbstractHelper {
         }
         if (address(swap) == address(0)) revert InvalidDbrSwap();
 
-        IERC20 input = IERC20(buying ? address(DOLA) : address(DBR));
-        uint256 remaining = input.balanceOf(address(this)) - amount;
-        uint256 beforeOut = _outputBalance(buying, receiver);
-        input.forceApprove(address(swap), amount);
-        uint256 received = buying ? swap.buyDbr(amount, minOut, receiver) : swap.sellDbr(amount, minOut, receiver);
-        if (
-            input.balanceOf(address(this)) != remaining || input.allowance(address(this), address(swap)) != 0
-                || received < minOut || _outputBalance(buying, receiver) != beforeOut + received
-        ) revert IncompleteDbrSwap();
-    }
-
-    function _outputBalance(bool buying, address receiver) private view returns (uint256) {
+        bool buyingDbr = address(inputToken) == address(DOLA);
+        uint256 remaining = inputToken.balanceOf(address(this)) - amount;
         // DBR.balanceOf floors a deficit at zero, even when the transfer paid down part of it.
-        return buying ? IDbrBalances(address(DBR)).balances(receiver) : DOLA.balanceOf(receiver);
+        uint256 beforeOut = buyingDbr ? IDbrBalances(address(DBR)).balances(receiver) : DOLA.balanceOf(receiver);
+        inputToken.forceApprove(address(swap), amount);
+        uint256 received = buyingDbr ? swap.buyDbr(amount, minOut, receiver) : swap.sellDbr(amount, minOut, receiver);
+        uint256 afterOut = buyingDbr ? IDbrBalances(address(DBR)).balances(receiver) : DOLA.balanceOf(receiver);
+        if (
+            inputToken.balanceOf(address(this)) != remaining || inputToken.allowance(address(this), address(swap)) != 0
+                || received < minOut || afterOut != beforeOut + received
+        ) revert IncompleteDbrSwap();
     }
 }

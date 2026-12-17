@@ -7,6 +7,7 @@ import "src/DBR.sol";
 import {Market, IBorrowController} from "src/Market.sol";
 import {Oracle, IChainlinkFeed} from "src/Oracle.sol";
 import {ALE} from "src/util/ALE.sol";
+import {CurveTestALE} from "test/util/aleTests/CurveTestALE.sol";
 import {YVYCRVHelper, YearnVaultV2Helper, IYearnVaultV2} from "src/util/YVYCRVHelper.sol";
 import {YCRVFeed} from "test/mocks/YCRVFeed.sol";
 import {Fed, IMarket} from "src/Fed.sol";
@@ -63,7 +64,7 @@ contract ALEyvyCRVHelperForkTest is BaseHelperForkTest {
     DolaBorrowingRights dbr;
 
     // ALE
-    ALE ale;
+    CurveTestALE ale;
     YVYCRVHelper helper;
     IFlashMinter flash;
 
@@ -97,7 +98,7 @@ contract ALEyvyCRVHelperForkTest is BaseHelperForkTest {
         market.pauseBorrows(false);
         borrowController.setDailyLimit(address(market), 5000000 ether);
         fed.changeMarketCeiling(IMarket(address(market)), 100000000 ether);
-        ale = ALE(payable(aleAddr));
+        ale = CurveTestALE(payable(aleAddr));
         ale.allowProxy(address(exchangeProxy));
         ale.setMarket(address(market), yCRV, address(helper), true);
         vm.stopPrank();

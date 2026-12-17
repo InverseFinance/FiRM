@@ -46,7 +46,7 @@ To generate a coverage summary run `forge coverage`, and `forge coverage --repro
 
 The deployed ALE exposes its release string through `version()`. Deploy the no-argument `AeroDbrSwapExecutor` once for ALE and the DBR Rewards Helper. If it is already deployed, reuse that address. The script verifies its runtime bytecode and configures ALE to use it. Only the standalone Curve helpers copy their DBR pool settings from the source.
 
-Read `dbrSwap()` to identify the active route. Quote off-chain before signing and include the DBR purchase cost in the debt when checking coverage at the minimum fill. The new ALE's `approximateDolaAndDbrNeeded` reverts with `UseExternalQuote`. Governance can switch routes with `setDbrSwap` after verifying the executor and frontend support. The Rewards Helper is configured independently by governance with `setCurvePool(executor, 0, 1, 2)`. Only the Rewards Helper can call `exchange`. Public DBR purchases and sales pull tokens from the caller.
+Read `dbrSwap()` to identify the active route. Quote off-chain before signing and include the DBR purchase cost in the debt when checking coverage at the minimum fill. Governance can switch routes with `setDbrSwap` after verifying the executor and frontend support. The Rewards Helper is configured independently by governance with `setCurvePool(executor, 0, 1, 2)`. Only the Rewards Helper can call `exchange`. Public DBR purchases and sales pull tokens from the caller.
 
 The ALE deployment script copies settings from existing mainnet helpers. Prepare a reviewed list of supported markets from the source ALE, including markets that still need a deleveraging path. Review the enabled exchange proxies used by those markets and any standalone Curve helpers that need replacement.
 

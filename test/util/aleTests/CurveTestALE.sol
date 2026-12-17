@@ -14,7 +14,6 @@ contract CurveTestALE is ALE {
     function approximateDolaAndDbrNeeded(uint256 borrow, uint256 period, uint256 iterations)
         public
         view
-        override
         returns (uint256, uint256)
     {
         return CurveTestSwap(payable(address(dbrSwap))).approximateDolaAndDbrNeeded(borrow, period, iterations);
