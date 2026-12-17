@@ -4,6 +4,7 @@ pragma solidity ^0.8.13;
 import "forge-std/Test.sol";
 import "test/marketForkTests/MarketForkTest.sol";
 import {ALE} from "src/util/ALE.sol";
+import {CurveTestALE} from "test/util/aleTests/CurveTestALE.sol";
 
 contract MockExchangeProxy {
     IOracle oracle;
@@ -48,7 +49,7 @@ abstract contract ALEBaseSimpleForkTest is MarketForkTest {
     error NothingToDeposit();
 
     MockExchangeProxy exchangeProxy;
-    ALE ale;
+    CurveTestALE ale;
     IFlashMinter flash;
 
     function getMaxLeverageBorrowAmount(

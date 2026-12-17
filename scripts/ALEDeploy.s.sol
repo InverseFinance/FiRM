@@ -2,6 +2,8 @@
 pragma solidity ^0.8.20;
 
 import {Script, console2} from "forge-std/Script.sol";
+import {AeroDbrSwapExecutor} from "src/util/AeroDbrSwapExecutor.sol";
+import {Ownable} from "src/util/Ownable.sol";
 import {Market} from "src/Market.sol";
 import {ALE, IDBR} from "src/util/ALE.sol";
 import {CurveHelper, ICurvePool} from "src/util/CurveHelper.sol";
@@ -21,7 +23,7 @@ contract ALEDeploy is Script {
     struct Configuration {
         address governance;
         ALE source;
-        PoolSettings alePool;
+        AeroDbrSwapExecutor executor;
         address[] markets;
         ALE.Market[] marketSettings;
         address[] exchangeProxies;
@@ -75,7 +77,7 @@ contract ALEDeploy is Script {
         address bootstrapPool = vm.envOr("ALE_DBR_POOL", DEFAULT_DBR_POOL);
 
         vm.startBroadcast(deployerKey);
-        if (address(ale) == address(0)) ale = new ALE(bootstrapPool, deployer);
+        if (address(ale) == address(0)) ale = new ALE(deployer);
         if (_canConfigure(ale, deployer, config.governance)) _configureALE(config, ale);
         for (uint256 i; i < curveHelpers.length; ++i) {
             if (address(curveHelpers[i]) == address(0)) curveHelpers[i] = new CurveHelper(bootstrapPool, deployer);
@@ -93,6 +95,7 @@ contract ALEDeploy is Script {
 
         console2.log("ALE deployed to", address(ale));
         console2.log("ALE version", ale.version());
+        console2.log("ALE DBR swap", address(ale.dbrSwap()));
         for (uint256 i; i < curveHelpers.length; ++i) {
             console2.log("CurveHelper replacement", config.curveSources[i], address(curveHelpers[i]));
         }
@@ -104,7 +107,11 @@ contract ALEDeploy is Script {
         config.governance = vm.envOr("ALE_GOV", DEFAULT_GOV);
         if (config.governance == address(0)) revert InvalidGovernance();
         config.source = ALE(payable(vm.envAddress("ALE_SOURCE")));
-        config.alePool = _readPool(config.source);
+        if (address(config.source).code.length == 0) revert InvalidSource(address(config.source));
+        config.executor = AeroDbrSwapExecutor(vm.envAddress("ALE_DBR_EXECUTOR"));
+        if (address(config.executor).codehash != keccak256(type(AeroDbrSwapExecutor).runtimeCode)) {
+            revert InvalidReplacement(address(config.executor));
+        }
         config.markets = vm.envAddress("ALE_MARKETS", ",");
         if (config.markets.length == 0) revert MarketsRequired();
         _checkDuplicates(config.markets);
@@ -156,7 +163,7 @@ contract ALEDeploy is Script {
     }
 
     function _configureALE(Configuration memory config, ALE ale) internal {
-        _configurePool(ale, config.alePool);
+        if (address(ale.dbrSwap()) == address(0)) ale.setDbrSwap(config.executor);
         for (uint256 i; i < config.exchangeProxies.length; ++i) {
             address proxy = config.exchangeProxies[i];
             if (!ale.isExchangeProxy(proxy)) ale.allowProxy(proxy);
@@ -180,7 +187,8 @@ contract ALEDeploy is Script {
         internal
         view
     {
-        if (!_poolMatches(ale, config.alePool)) revert PoolMismatch(address(ale));
+        address swap = address(ale.dbrSwap());
+        if (swap != address(config.executor)) revert InvalidReplacement(swap);
         for (uint256 i; i < config.markets.length; ++i) {
             address market = config.markets[i];
             if (!_marketMatches(ale, market, config.marketSettings[i])) revert MarketMismatch(market);
@@ -205,7 +213,7 @@ contract ALEDeploy is Script {
             && helper.dbrIndex() == expected.dbrIndex;
     }
 
-    function _canConfigure(CurveHelper helper, address deployer, address governance) internal view returns (bool) {
+    function _canConfigure(Ownable helper, address deployer, address governance) internal view returns (bool) {
         address governor = helper.gov();
         address pending = helper.pendingGov();
         if (governor == governance && pending == address(0)) return false;
@@ -215,11 +223,11 @@ contract ALEDeploy is Script {
         return true;
     }
 
-    function _nominateGovernance(CurveHelper helper, address governance) internal {
+    function _nominateGovernance(Ownable helper, address governance) internal {
         if (helper.gov() != governance && helper.pendingGov() != governance) helper.setPendingGov(governance);
     }
 
-    function _verifyHandover(CurveHelper helper, address governance) internal view {
+    function _verifyHandover(Ownable helper, address governance) internal view {
         address pending = helper.pendingGov();
         if (helper.gov() == governance ? pending != address(0) : pending != governance) {
             revert UnexpectedGovernance(address(helper));

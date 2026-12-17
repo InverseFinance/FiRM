@@ -62,7 +62,7 @@ contract CurveHelper is Ownable, OffchainAbstractHelper {
     @param period Amount of time in seconds the loan will last
     @param iterations Number of approximation iterations. The higher the more precise the result
     */
-    function approximateDolaAndDbrNeeded(uint dolaBorrowAmount, uint period, uint iterations) public view override returns(uint dolaForDbr, uint dbrNeeded){
+    function approximateDolaAndDbrNeeded(uint dolaBorrowAmount, uint period, uint iterations) public view returns(uint dolaForDbr, uint dbrNeeded){
         uint amountIn = dolaBorrowAmount;
         uint stepSize = amountIn / 2;
         uint dbrReceived = curvePool.get_dy(dolaIndex, dbrIndex, amountIn);

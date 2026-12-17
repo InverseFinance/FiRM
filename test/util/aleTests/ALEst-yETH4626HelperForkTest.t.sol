@@ -8,6 +8,7 @@ import {Market, IBorrowController} from "src/Market.sol";
 import {Oracle, IChainlinkFeed} from "src/Oracle.sol";
 import {Fed} from "src/Fed.sol";
 import {ALE} from "src/util/ALE.sol";
+import {CurveTestALE} from "test/util/aleTests/CurveTestALE.sol";
 import {YETHFeed} from "test/mocks/YETHFeed.sol";
 import {ERC4626Helper} from "src/util/ERC4626Helper.sol";
 import {IMultiMarketConvertHelper} from "src/interfaces/IMultiMarketConvertHelper.sol";
@@ -53,7 +54,7 @@ contract ALEstYETH4626HelperForkTest is BaseHelperForkTest {
     Fed fed;
 
     MockExchangeProxy exchangeProxy;
-    ALE ale;
+    CurveTestALE ale;
     IFlashMinter flash;
     //STYETHHelper helper;
     YETHFeed feedyETH;
@@ -93,7 +94,7 @@ contract ALEstYETH4626HelperForkTest is BaseHelperForkTest {
         );
         dbr.addMarket(address(market));
 
-        ale = ALE(payable(aleAddr));
+        ale = CurveTestALE(payable(aleAddr));
         ale.allowProxy(address(exchangeProxy));
         ale.setMarket(address(market), yEthAddr, address(helper), true);
 

@@ -4,6 +4,7 @@ import {ICurvePool} from "src/interfaces/ICurvePool.sol";
 import {PendlePTHelper, IPendleHelper} from "src/util/PendlePTHelper.sol";
 import "test/marketForkTests/PendlePTUSDe27Nov25MarketForkTest.t.sol";
 import {ALE} from "src/util/ALE.sol";
+import {CurveTestALE} from "test/util/aleTests/CurveTestALE.sol";
 import {SimpleERC20Escrow} from "src/escrows/SimpleERC20Escrow.sol";
 
 /*
@@ -14,7 +15,7 @@ import {SimpleERC20Escrow} from "src/escrows/SimpleERC20Escrow.sol";
   pendlePT 0x62C6E813b9589C3631Ba0Cdb013acdB8544038B7
 */
 contract ALEPTUSDe27Nov25Test is PendlePTUSDe27Nov25MarketForkTest {
-    ALE ale;
+    CurveTestALE ale;
     address userPk = vm.addr(1);
     PendlePTHelper helper;
     address userPkEscrow;
@@ -41,7 +42,7 @@ contract ALEPTUSDe27Nov25Test is PendlePTUSDe27Nov25MarketForkTest {
 
         vm.startPrank(gov);
 
-        ale = ALE(payable(aleAddr));
+        ale = CurveTestALE(payable(aleAddr));
 
         helper = PendlePTHelper(
             pendlePTHelperAddr

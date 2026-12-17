@@ -44,7 +44,9 @@ To generate a coverage summary run `forge coverage`, and `forge coverage --repro
 
 ## Deploy replacement borrowing helpers
 
-The deployed ALE exposes its release string through `version()`.
+The deployed ALE exposes its release string through `version()`. Deploy the no-argument `AeroDbrSwapExecutor` once for ALE and the DBR Rewards Helper. If it is already deployed, reuse that address. The script verifies its runtime bytecode and configures ALE to use it. Only the standalone Curve helpers copy their DBR pool settings from the source.
+
+Read `dbrSwap()` to identify the active route. Quote off-chain before signing and include the DBR purchase cost in the debt when checking coverage at the minimum fill. Governance can switch routes with `setDbrSwap` after verifying the executor and frontend support. The Rewards Helper is configured independently by governance with `setCurvePool(executor, 0, 1, 2)`. Only the Rewards Helper can call `exchange`. Public DBR purchases and sales pull tokens from the caller.
 
 The ALE deployment script copies settings from existing mainnet helpers. Prepare a reviewed list of supported markets from the source ALE, including markets that still need a deleveraging path. Review the enabled exchange proxies used by those markets and any standalone Curve helpers that need replacement.
 
@@ -54,11 +56,12 @@ Set these inputs in the deployment environment.
 | --- | --- |
 | `PRIVATE_KEY` | Deployment signer, which holds temporary governance |
 | `ALE_SOURCE` | Existing ALE address to copy |
+| `ALE_DBR_EXECUTOR` | Address of the shared Ethereum Aero CL50 executor from the same build |
 | `ALE_MARKETS` | Comma-separated list of source markets |
 | `ALE_EXCHANGE_PROXIES` | Comma-separated list of enabled source proxies, required when any listed market uses a proxy |
 | `CURVE_HELPER_SOURCES` | Optional comma-separated list of standalone Curve helpers to replace |
 | `ALE_GOV` | Final governance address, defaulting to Inverse Finance governance |
-| `ALE_DBR_POOL` | Optional constructor bootstrap pool. Each replacement receives its final pool and token indexes from its source. |
+| `ALE_DBR_POOL` | Optional constructor bootstrap pool for standalone Curve helpers only |
 
 Simulate with `forge script scripts/ALEDeploy.s.sol:ALEDeploy --rpc-url mainnet`. For an approved deployment, append `--slow --broadcast` so each transaction succeeds before Forge sends the next one. Keep the Forge receipts and the printed addresses for governance.
 

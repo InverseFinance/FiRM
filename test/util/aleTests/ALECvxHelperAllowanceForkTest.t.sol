@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity ^0.8.13;
 
+import {CurveTestALE} from "test/util/aleTests/CurveTestALE.sol";
 import "forge-std/Test.sol";
 import "test/marketForkTests/MarketForkTest.sol";
 import {ALE} from "src/util/ALE.sol";
@@ -21,7 +22,7 @@ contract ALECvxHelperAllowanceForkTest is MarketForkTest {
     address cvxFeedAddr = 0xd962fC30A72A84cE50161031391756Bf2876Af5D;
 
     MockExchangeProxy exchangeProxy;
-    ALE ale;
+    CurveTestALE ale;
     IFlashMinter flash;
 
     function setUp() public {
@@ -33,7 +34,7 @@ contract ALECvxHelperAllowanceForkTest is MarketForkTest {
         exchangeProxy = new MockExchangeProxy(address(oracle), address(DOLA));
 
         vm.startPrank(gov, gov);
-        ale = new ALE(newTriDBRAddr, gov);
+        ale = new CurveTestALE(newTriDBRAddr, gov);
         ale.setMarket(address(market), address(collateral), address(0), true);
         ale.allowProxy(address(exchangeProxy));
         borrowController.allow(address(ale));
@@ -196,7 +197,7 @@ contract ALECvxHelperAllowanceForkTest is MarketForkTest {
         // The helper flow must keep working for markets never configured via
         // setMarket (standalone helper semantics: exact approval, fully consumed)
         vm.startPrank(gov, gov);
-        ALE freshAle = new ALE(newTriDBRAddr, gov);
+        CurveTestALE freshAle = new CurveTestALE(newTriDBRAddr, gov);
         borrowController.allow(address(freshAle));
         vm.stopPrank();
 
