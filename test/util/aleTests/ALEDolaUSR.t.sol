@@ -5,7 +5,7 @@ import {CurveDolaLPHelperDynamic} from "src/util/CurveDolaLPHelperDynamic.sol";
 import "test/marketForkTests/DolaUSRConvexMarketForkTest.t.sol";
 import {console} from "forge-std/console.sol";
 import {IMultiMarketTransformHelper} from "src/interfaces/IMultiMarketTransformHelper.sol";
-import {ALEV2} from "src/util/ALEV2.sol";
+import {CurveTestALE} from "test/util/aleTests/CurveTestALE.sol";
 import {ALEBaseDolaLPDynTest, IFlashMinter} from "test/util/aleTests/ALEBaseDolaLPDyn.sol";
 
 contract ALEDolaUSRTest is
@@ -21,11 +21,10 @@ contract ALEDolaUSRTest is
         vm.startPrank(gov);
         DOLA.mint(address(this), 100000 ether);
         helper.setMarket(address(market), address(curvePool), 0, 2, address(0));
-        ale = new ALEV2(newTriDBRAddr, gov);
+        ale = new CurveTestALE(newTriDBRAddr, gov);
         ale.setMarket(address(market), address(DOLA), address(helper), false);
 
         borrowController.allow(address(ale));
-        ale.setCurvePool(address(newTriDBRAddr),0,1);
        
         vm.stopPrank();
         userPkEscrow = address(market.predictEscrow(userPk));

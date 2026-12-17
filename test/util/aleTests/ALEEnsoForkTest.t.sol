@@ -5,7 +5,7 @@ import {Test} from "forge-std/Test.sol";
 import {BorrowController} from "src/BorrowController.sol";
 import {DolaBorrowingRights} from "src/DBR.sol";
 import {Market} from "src/Market.sol";
-import {ALEV2} from "src/util/ALEV2.sol";
+import {ALE} from "src/util/ALE.sol";
 import {IERC20} from "lib/openzeppelin-contracts/contracts/token/ERC20/IERC20.sol";
 
 interface IWETH is IERC20 {
@@ -55,7 +55,7 @@ interface IEnsoShortcuts {
 
 contract ALEEnsoForkTest is Test {
     address internal constant GOV = 0x926dF14a23BE491164dCF93f4c468A50ef659D5B;
-    address internal constant ALE = 0x4dF2EaA1658a220FDB415B9966a9ae7c3d16e240;
+    address internal constant ALE_ADDRESS = 0x4dF2EaA1658a220FDB415B9966a9ae7c3d16e240;
     address internal constant WETH_MARKET = 0x63Df5e23Db45a2066508318f172bA45B9CD37035;
 
     address internal constant ENSO_ROUTER = 0xF75584eF6673aD213a685a1B58Cc0330B8eA22Cf;
@@ -73,7 +73,7 @@ contract ALEEnsoForkTest is Test {
     uint256 internal constant WETH_TO_DELEVERAGE = 0.0002 ether;
     uint256 internal constant MIN_DOLA_OUT = DOLA_TO_LEVERAGE;
 
-    ALEV2 internal constant ale = ALEV2(payable(ALE));
+    ALE internal constant ale = ALE(payable(ALE_ADDRESS));
     Market internal constant market = Market(WETH_MARKET);
 
     address internal user;
@@ -90,22 +90,22 @@ contract ALEEnsoForkTest is Test {
         // The current controller also needs to permit ALE as a contract caller.
         // Keep the test trade small by lowering the fork-only minimum debt.
         BorrowController borrowController = BorrowController(address(market.borrowController()));
-        borrowController.allow(ALE);
+        borrowController.allow(ALE_ADDRESS);
         borrowController.setMinDebt(WETH_MARKET, 1);
         vm.stopPrank();
 
         assertTrue(ale.isExchangeProxy(ENSO_ROUTER));
         (,,, bool useProxy) = ale.markets(WETH_MARKET);
         assertTrue(useProxy);
-        assertTrue(borrowController.contractAllowlist(ALE));
+        assertTrue(borrowController.contractAllowlist(ALE_ADDRESS));
     }
 
     function test_ensoRouterV2_depositAndLeverageAfterGovernanceSetup() public {
         _fundUser();
 
-        ALEV2.Permit memory permit = _signBorrowPermit(DOLA_TO_LEVERAGE);
+        ALE.Permit memory permit = _signBorrowPermit(DOLA_TO_LEVERAGE);
         bytes memory ensoCallData = _buildEnsoDolaToWethRoute(DOLA_TO_LEVERAGE);
-        ALEV2.DBRHelper memory noDbrSwap;
+        ALE.DBRHelper memory noDbrSwap;
 
         uint256 collateralBefore = IERC20(WETH).balanceOf(address(market.predictEscrow(user)));
         uint256 debtBefore = market.debts(user);
@@ -113,7 +113,7 @@ contract ALEEnsoForkTest is Test {
         uint256 ensoDolaBefore = IERC20(DOLA).balanceOf(ensoShortcuts);
 
         vm.startPrank(user);
-        IERC20(WETH).approve(ALE, INITIAL_DEPOSIT);
+        IERC20(WETH).approve(ALE_ADDRESS, INITIAL_DEPOSIT);
         ale.depositAndLeveragePosition(
             INITIAL_DEPOSIT,
             DOLA_TO_LEVERAGE,
@@ -139,17 +139,17 @@ contract ALEEnsoForkTest is Test {
             debtBefore + DOLA_TO_LEVERAGE,
             "ALE did not borrow the flash-loan principal on behalf of the user"
         );
-        assertEq(IERC20(DOLA).balanceOf(ALE), 0, "ALE retained DOLA after flash-loan repayment");
-        assertEq(IERC20(WETH).balanceOf(ALE), 0, "ALE retained WETH instead of depositing it");
+        assertEq(IERC20(DOLA).balanceOf(ALE_ADDRESS), 0, "ALE retained DOLA after flash-loan repayment");
+        assertEq(IERC20(WETH).balanceOf(ALE_ADDRESS), 0, "ALE retained WETH instead of depositing it");
         assertEq(IERC20(DOLA).balanceOf(ensoShortcuts), ensoDolaBefore, "Enso retained part of ALE's DOLA input");
     }
 
     function test_ensoRouterV2_deleverageAfterGovernanceSetup() public {
         _openBorrowPosition();
 
-        ALEV2.Permit memory permit = _signWithdrawPermit(WETH_TO_DELEVERAGE);
+        ALE.Permit memory permit = _signWithdrawPermit(WETH_TO_DELEVERAGE);
         bytes memory ensoCallData = _buildEnsoWethToDolaRoute(WETH_TO_DELEVERAGE);
-        ALEV2.DBRHelper memory noDbrSwap;
+        ALE.DBRHelper memory noDbrSwap;
 
         address escrow = address(market.predictEscrow(user));
         address ensoShortcuts = IEnsoRouter(ENSO_ROUTER).shortcuts();
@@ -171,8 +171,8 @@ contract ALEEnsoForkTest is Test {
             "ALE did not withdraw the requested collateral"
         );
         assertGt(IERC20(DOLA).balanceOf(user), userDolaBefore, "ALE did not refund excess Enso output to the user");
-        assertEq(IERC20(DOLA).balanceOf(ALE), 0, "ALE retained DOLA after flash-loan repayment");
-        assertEq(IERC20(WETH).balanceOf(ALE), 0, "ALE retained WETH after the Enso swap");
+        assertEq(IERC20(DOLA).balanceOf(ALE_ADDRESS), 0, "ALE retained DOLA after flash-loan repayment");
+        assertEq(IERC20(WETH).balanceOf(ALE_ADDRESS), 0, "ALE retained WETH after the Enso swap");
         assertEq(IERC20(WETH).balanceOf(ensoShortcuts), ensoWethBefore, "Enso retained part of ALE's WETH input");
     }
 
@@ -188,12 +188,12 @@ contract ALEEnsoForkTest is Test {
     function _openBorrowPosition() internal {
         _fundUser();
 
-        ALEV2.Permit memory permit = _signBorrowPermit(DOLA_TO_LEVERAGE);
+        ALE.Permit memory permit = _signBorrowPermit(DOLA_TO_LEVERAGE);
         bytes memory ensoCallData = _buildEnsoDolaToWethRoute(DOLA_TO_LEVERAGE);
-        ALEV2.DBRHelper memory noDbrSwap;
+        ALE.DBRHelper memory noDbrSwap;
 
         vm.startPrank(user);
-        IERC20(WETH).approve(ALE, INITIAL_DEPOSIT);
+        IERC20(WETH).approve(ALE_ADDRESS, INITIAL_DEPOSIT);
         ale.depositAndLeveragePosition(
             INITIAL_DEPOSIT,
             DOLA_TO_LEVERAGE,
@@ -208,12 +208,12 @@ contract ALEEnsoForkTest is Test {
         vm.stopPrank();
     }
 
-    function _signBorrowPermit(uint256 amount) internal view returns (ALEV2.Permit memory permit) {
+    function _signBorrowPermit(uint256 amount) internal view returns (ALE.Permit memory permit) {
         uint256 deadline = block.timestamp;
         bytes32 structHash = keccak256(
             abi.encode(
                 keccak256("BorrowOnBehalf(address caller,address from,uint256 amount,uint256 nonce,uint256 deadline)"),
-                ALE,
+                ALE_ADDRESS,
                 user,
                 amount,
                 market.nonces(user),
@@ -223,17 +223,17 @@ contract ALEEnsoForkTest is Test {
         bytes32 digest = keccak256(abi.encodePacked("\x19\x01", market.DOMAIN_SEPARATOR(), structHash));
 
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(USER_PRIVATE_KEY, digest);
-        permit = ALEV2.Permit({deadline: deadline, v: v, r: r, s: s});
+        permit = ALE.Permit({deadline: deadline, v: v, r: r, s: s});
     }
 
-    function _signWithdrawPermit(uint256 amount) internal view returns (ALEV2.Permit memory permit) {
+    function _signWithdrawPermit(uint256 amount) internal view returns (ALE.Permit memory permit) {
         uint256 deadline = block.timestamp;
         bytes32 structHash = keccak256(
             abi.encode(
                 keccak256(
                     "WithdrawOnBehalf(address caller,address from,uint256 amount,uint256 nonce,uint256 deadline)"
                 ),
-                ALE,
+                ALE_ADDRESS,
                 user,
                 amount,
                 market.nonces(user),
@@ -243,7 +243,7 @@ contract ALEEnsoForkTest is Test {
         bytes32 digest = keccak256(abi.encodePacked("\x19\x01", market.DOMAIN_SEPARATOR(), structHash));
 
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(USER_PRIVATE_KEY, digest);
-        permit = ALEV2.Permit({deadline: deadline, v: v, r: r, s: s});
+        permit = ALE.Permit({deadline: deadline, v: v, r: r, s: s});
     }
 
     function _buildEnsoDolaToWethRoute(uint256 amountIn) internal pure returns (bytes memory) {
@@ -283,7 +283,7 @@ contract ALEEnsoForkTest is Test {
         commands[0] = _ensoCallCommand(IERC20.approve.selector, 0, tokenInAddress);
 
         IUniswapV3Router.ExactInputParams memory swapParams = IUniswapV3Router.ExactInputParams({
-            path: path, recipient: ALE, amountIn: amountIn, amountOutMinimum: minAmountOut
+            path: path, recipient: ALE_ADDRESS, amountIn: amountIn, amountOutMinimum: minAmountOut
         });
         state[1] = abi.encodeCall(IUniswapV3Router.exactInput, (swapParams));
         commands[1] = _ensoCallCommand(IUniswapV3Router.exactInput.selector, 1, UNISWAP_V3_ROUTER);
@@ -296,7 +296,7 @@ contract ALEEnsoForkTest is Test {
         EnsoToken memory tokenOut =
             EnsoToken({tokenType: EnsoTokenType.ERC20, data: abi.encode(tokenOutAddress, minAmountOut)});
 
-        return abi.encodeCall(IEnsoRouter.safeRouteSingle, (tokenIn, tokenOut, ALE, shortcutCallData));
+        return abi.encodeCall(IEnsoRouter.safeRouteSingle, (tokenIn, tokenOut, ALE_ADDRESS, shortcutCallData));
     }
 
     function _ensoCallCommand(bytes4 selector, uint8 stateIndex, address target) internal pure returns (bytes32) {

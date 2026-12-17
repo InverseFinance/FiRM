@@ -2,20 +2,20 @@ pragma solidity ^0.8.13;
 
 import "forge-std/Test.sol";
 import {Migration} from "src/util/Migration.sol";
-import {ALEV2, IERC20, IPendleHelper} from "src/util/ALEV2.sol";
+import {ALE, IERC20, IPendleHelper} from "src/util/ALE.sol";
 import {DbrHelper} from "src/util/DbrHelper.sol";
 import {ConfigAddr} from "test/ConfigAddr.sol";
 contract MigrationTest is Test, ConfigAddr {
 
     Migration migration;
-    ALEV2 ale;
+    ALE ale;
     DbrHelper dbrHelper;
     
     function setUp() public {
         string memory url = vm.rpcUrl("mainnet");
         vm.createSelectFork(url);
       
-        ale = new ALEV2(newTriDBRAddr, address(this));
+        ale = new ALE(address(this));
         dbrHelper = new DbrHelper(newTriDBRAddr, address(this));
         migration = new Migration(address(ale),address(dbrHelper));
         ale.setPendingGov(address(migration));
@@ -26,7 +26,7 @@ contract MigrationTest is Test, ConfigAddr {
         vm.prank(gov);
         migration.migrate();
         address[] memory markets = migration.getMarkets();
-        ALEV2 oldALE = migration.OLD_ALE();
+        ALE oldALE = migration.OLD_ALE();
         for (uint i = 0; i < markets.length; ++i) {
             (IERC20 buySellToken, , IPendleHelper helper, bool useProxy) = oldALE.markets(markets[i]);
             (IERC20 buySellToken2, , IPendleHelper helper2, bool useProxy2) = ale.markets(markets[i]);

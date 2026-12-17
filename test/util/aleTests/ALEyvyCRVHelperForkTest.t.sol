@@ -6,7 +6,8 @@ import {BorrowController} from "src/BorrowController.sol";
 import "src/DBR.sol";
 import {Market, IBorrowController} from "src/Market.sol";
 import {Oracle, IChainlinkFeed} from "src/Oracle.sol";
-import {ALEV2} from "src/util/ALEV2.sol";
+import {ALE} from "src/util/ALE.sol";
+import {CurveTestALE} from "test/util/aleTests/CurveTestALE.sol";
 import {YVYCRVHelper, YearnVaultV2Helper, IYearnVaultV2} from "src/util/YVYCRVHelper.sol";
 import {YCRVFeed} from "test/mocks/YCRVFeed.sol";
 import {Fed, IMarket} from "src/Fed.sol";
@@ -63,7 +64,7 @@ contract ALEyvyCRVHelperForkTest is BaseHelperForkTest {
     DolaBorrowingRights dbr;
 
     // ALE
-    ALEV2 ale;
+    CurveTestALE ale;
     YVYCRVHelper helper;
     IFlashMinter flash;
 
@@ -97,7 +98,7 @@ contract ALEyvyCRVHelperForkTest is BaseHelperForkTest {
         market.pauseBorrows(false);
         borrowController.setDailyLimit(address(market), 5000000 ether);
         fed.changeMarketCeiling(IMarket(address(market)), 100000000 ether);
-        ale = ALEV2(payable(aleV2Addr));
+        ale = CurveTestALE(payable(aleAddr));
         ale.allowProxy(address(exchangeProxy));
         ale.setMarket(address(market), yCRV, address(helper), true);
         vm.stopPrank();
@@ -205,7 +206,7 @@ contract ALEyvyCRVHelperForkTest is BaseHelperForkTest {
         );
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(1, hash);
 
-        ALEV2.Permit memory permit = ALEV2.Permit(block.timestamp, v, r, s);
+        ALE.Permit memory permit = ALE.Permit(block.timestamp, v, r, s);
 
         bytes memory swapData = abi.encodeWithSelector(
             MockExchangeProxy.swapDolaIn.selector,
@@ -213,7 +214,7 @@ contract ALEyvyCRVHelperForkTest is BaseHelperForkTest {
             maxBorrowAmount
         );
 
-        ALEV2.DBRHelper memory dbrData;
+        ALE.DBRHelper memory dbrData;
 
         ale.leveragePosition(
             maxBorrowAmount,
@@ -285,7 +286,7 @@ contract ALEyvyCRVHelperForkTest is BaseHelperForkTest {
         );
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(1, hash);
 
-        ALEV2.Permit memory permit = ALEV2.Permit(block.timestamp, v, r, s);
+        ALE.Permit memory permit = ALE.Permit(block.timestamp, v, r, s);
 
         bytes memory swapData = abi.encodeWithSelector(
             MockExchangeProxy.swapDolaIn.selector,
@@ -293,7 +294,7 @@ contract ALEyvyCRVHelperForkTest is BaseHelperForkTest {
             maxBorrowAmount
         );
 
-        ALEV2.DBRHelper memory dbrData;
+        ALE.DBRHelper memory dbrData;
 
         ale.depositAndLeveragePosition(
             styCRVAmount,
@@ -371,7 +372,7 @@ contract ALEyvyCRVHelperForkTest is BaseHelperForkTest {
         );
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(1, hash);
 
-        ALEV2.Permit memory permit = ALEV2.Permit(block.timestamp, v, r, s);
+        ALE.Permit memory permit = ALE.Permit(block.timestamp, v, r, s);
 
         bytes memory swapData = abi.encodeWithSelector(
             MockExchangeProxy.swapDolaIn.selector,
@@ -379,7 +380,7 @@ contract ALEyvyCRVHelperForkTest is BaseHelperForkTest {
             maxBorrowAmount
         );
 
-        ALEV2.DBRHelper memory dbrData = ALEV2.DBRHelper(
+        ALE.DBRHelper memory dbrData = ALE.DBRHelper(
             dolaForDBR,
             (dbrAmount * 89) / 100,
             0
@@ -470,9 +471,9 @@ contract ALEyvyCRVHelperForkTest is BaseHelperForkTest {
         );
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(1, hash);
 
-        ALEV2.Permit memory permit = ALEV2.Permit(block.timestamp, v, r, s);
+        ALE.Permit memory permit = ALE.Permit(block.timestamp, v, r, s);
 
-        ALEV2.DBRHelper memory dbrData = ALEV2.DBRHelper(
+        ALE.DBRHelper memory dbrData = ALE.DBRHelper(
             dbr.balanceOf(userPk),
             1,
             0
@@ -572,9 +573,9 @@ contract ALEyvyCRVHelperForkTest is BaseHelperForkTest {
         );
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(1, hash);
 
-        ALEV2.Permit memory permit = ALEV2.Permit(block.timestamp, v, r, s);
+        ALE.Permit memory permit = ALE.Permit(block.timestamp, v, r, s);
 
-        ALEV2.DBRHelper memory dbrData = ALEV2.DBRHelper(0, 0, borrowAmount / 2); // repay partially debt with DOLA in the wallet
+        ALE.DBRHelper memory dbrData = ALE.DBRHelper(0, 0, borrowAmount / 2); // repay partially debt with DOLA in the wallet
 
         bytes memory swapData = abi.encodeWithSelector(
             MockExchangeProxy.swapDolaOut.selector,
@@ -674,7 +675,7 @@ contract ALEyvyCRVHelperForkTest is BaseHelperForkTest {
         );
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(1, hash);
 
-        ALEV2.Permit memory permit = ALEV2.Permit(block.timestamp, v, r, s);
+        ALE.Permit memory permit = ALE.Permit(block.timestamp, v, r, s);
 
         bytes memory swapData = abi.encodeWithSelector(
             MockExchangeProxy.swapDolaIn.selector,
@@ -682,7 +683,7 @@ contract ALEyvyCRVHelperForkTest is BaseHelperForkTest {
             maxBorrowAmount
         );
 
-        ALEV2.DBRHelper memory dbrData = ALEV2.DBRHelper(
+        ALE.DBRHelper memory dbrData = ALE.DBRHelper(
             dolaForDBR,
             (dbrAmount * 90) / 100,
             0
@@ -807,7 +808,7 @@ contract ALEyvyCRVHelperForkTest is BaseHelperForkTest {
         address fakeMarket = address(0x69);
 
         vm.expectRevert(
-            abi.encodeWithSelector(ALEV2.NoMarket.selector, fakeMarket)
+            abi.encodeWithSelector(ALE.NoMarket.selector, fakeMarket)
         );
         vm.prank(gov);
         ale.setMarket(fakeMarket, address(0), address(0), true);
@@ -818,7 +819,7 @@ contract ALEyvyCRVHelperForkTest is BaseHelperForkTest {
         address newHelper = address(0x70);
 
         vm.expectRevert(
-            abi.encodeWithSelector(ALEV2.MarketNotSet.selector, wrongMarket)
+            abi.encodeWithSelector(ALE.MarketNotSet.selector, wrongMarket)
         );
         vm.prank(gov);
         ale.updateMarketHelper(wrongMarket, newHelper);
@@ -881,7 +882,7 @@ contract ALEyvyCRVHelperForkTest is BaseHelperForkTest {
         );
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(1, hash);
 
-        ALEV2.Permit memory permit = ALEV2.Permit(block.timestamp, v, r, s);
+        ALE.Permit memory permit = ALE.Permit(block.timestamp, v, r, s);
 
         bytes memory swapData = abi.encodeWithSelector(
             MockExchangeProxy.swapDolaIn.selector,
@@ -889,7 +890,7 @@ contract ALEyvyCRVHelperForkTest is BaseHelperForkTest {
             maxBorrowAmount
         );
 
-        ALEV2.DBRHelper memory dbrData;
+        ALE.DBRHelper memory dbrData;
 
         // Mock call to return 0 buySellToken balance for the ALE
         vm.mockCall(
@@ -898,7 +899,7 @@ contract ALEyvyCRVHelperForkTest is BaseHelperForkTest {
             abi.encode(uint256(0))
         );
 
-        vm.expectRevert(ALEV2.CollateralIsZero.selector);
+        vm.expectRevert(ALE.CollateralIsZero.selector);
         ale.leveragePosition(
             maxBorrowAmount,
             address(market),

@@ -3,7 +3,7 @@ pragma solidity ^0.8.0;
 
 import "src/interfaces/IMarket.sol";
 import "src/interfaces/IPendleHelper.sol";
-import {CurveHelper} from "src/util/CurveHelper.sol";
+import {DbrSwapHelper} from "src/util/DbrSwapHelper.sol";
 import {ReentrancyGuard} from "lib/openzeppelin-contracts/contracts/utils/ReentrancyGuard.sol";
 import {IERC20} from "lib/openzeppelin-contracts/contracts/token/ERC20/IERC20.sol";
 import {SafeERC20} from "lib/openzeppelin-contracts/contracts/token/ERC20/utils/SafeERC20.sol";
@@ -48,9 +48,9 @@ interface IERC3156FlashLender {
 }
 
 // Accelerated leverage engine
-contract ALEV2 is
+contract ALE is
     ReentrancyGuard,
-    CurveHelper,
+    DbrSwapHelper,
     IERC3156FlashBorrower
 {
     using SafeERC20 for IERC20;
@@ -79,6 +79,8 @@ contract ALEV2 is
     );
 
     mapping(address => bool) public isExchangeProxy;
+
+    string public constant version = "v1.6";
 
     IERC3156FlashLender public constant flash =
         IERC3156FlashLender(0x6C5Fdc0c53b122Ae0f15a863C349f3A481DE8f1F);
@@ -138,10 +140,12 @@ contract ALEV2 is
         address indexed market,
         address indexed buySellToken,
         address collateral,
-        address indexed helper
+        address indexed helper,
+        bool useProxy
     );
 
     event NewHelper(address indexed market, address indexed helper);
+    event ExchangeProxyUpdated(address indexed proxy, bool allowed);
 
     // Mapping of market to Market structs
     // NOTE: in normal cases sellToken/buyToken is the collateral token,
@@ -149,16 +153,14 @@ contract ALEV2 is
     // or with DOLA curve LPs, LP token is the collateral and DOLA is the token to be swapped from/to
     mapping(address => Market) public markets;
 
-    constructor(
-        address _pool,
-        address _gov
-    ) CurveHelper(_pool, _gov) {}
+    constructor(address _gov) DbrSwapHelper(_gov) {}
 
     /// @notice Allow an exchange proxy
     /// @param _proxy The proxy address
     function allowProxy(address _proxy) external onlyGov {
         if (_proxy == address(0)) revert InvalidProxyAddress();
         isExchangeProxy[_proxy] = true;
+        emit ExchangeProxyUpdated(_proxy, true);
     }
 
     /// @notice Deny an exchange proxy
@@ -166,6 +168,7 @@ contract ALEV2 is
     function denyProxy(address _proxy) external onlyGov {
         if (_proxy == address(0)) revert InvalidProxyAddress();
         isExchangeProxy[_proxy] = false;
+        emit ExchangeProxyUpdated(_proxy, false);
     }
 
     /// @notice Set the market for a collateral token
@@ -197,7 +200,7 @@ contract ALEV2 is
         markets[_market].collateral = IERC20(collateral);
         markets[_market].helper = IPendleHelper(_helper);
         markets[_market].useProxy = useProxy;
-        emit NewMarket(_market, _buySellToken, collateral, _helper);
+        emit NewMarket(_market, _buySellToken, collateral, _helper, useProxy);
     }
 
     /// @notice Update the helper contract
@@ -233,7 +236,7 @@ contract ALEV2 is
         Permit calldata permit,
         bytes calldata helperData,
         DBRHelper calldata dbrData
-    ) public payable nonReentrant {
+    ) public payable onlyDirectEOA nonReentrant {
         if (address(markets[market].buySellToken) == address(0))
             revert MarketNotSet(market);
         // Buying DBR without a slippage bound is an unprotected swap; reject
@@ -290,7 +293,7 @@ contract ALEV2 is
         bytes calldata helperData,
         DBRHelper calldata dbrData,
         bool depositCollateral
-    ) external payable {
+    ) external payable onlyDirectEOA {
         if (initialDeposit == 0) revert NothingToDeposit();
 
         IERC20 depositToken;

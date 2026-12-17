@@ -1,6 +1,6 @@
 pragma solidity ^0.8.13;
 
-import {ALEV2, IERC20, IPendleHelper} from "src/util/ALEV2.sol";
+import {ALE, IERC20, IPendleHelper} from "src/util/ALE.sol";
 import {DbrHelper} from "src/util/DbrHelper.sol";
 
 contract Migration {
@@ -29,15 +29,15 @@ contract Migration {
                         0xb516247596Ca36bf32876199FBdCaD6B3322330B // INV
                         ];
    
-    ALEV2 public constant OLD_ALE = ALEV2(payable(0x4dF2EaA1658a220FDB415B9966a9ae7c3d16e240));
+    ALE public constant OLD_ALE = ALE(payable(0x4dF2EaA1658a220FDB415B9966a9ae7c3d16e240));
     address public constant GOV = address(0x926dF14a23BE491164dCF93f4c468A50ef659D5B);
     
-    ALEV2 public immutable ale;
+    ALE public immutable ale;
     DbrHelper public immutable dbrHelper;
  
 
     constructor(address _ale, address _dbrHelper) {
-        ale = ALEV2(payable(_ale));
+        ale = ALE(payable(_ale));
         dbrHelper = DbrHelper(_dbrHelper);
     } 
 
