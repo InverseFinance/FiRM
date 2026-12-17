@@ -140,10 +140,12 @@ contract ALE is
         address indexed market,
         address indexed buySellToken,
         address collateral,
-        address indexed helper
+        address indexed helper,
+        bool useProxy
     );
 
     event NewHelper(address indexed market, address indexed helper);
+    event ExchangeProxyUpdated(address indexed proxy, bool allowed);
 
     // Mapping of market to Market structs
     // NOTE: in normal cases sellToken/buyToken is the collateral token,
@@ -158,6 +160,7 @@ contract ALE is
     function allowProxy(address _proxy) external onlyGov {
         if (_proxy == address(0)) revert InvalidProxyAddress();
         isExchangeProxy[_proxy] = true;
+        emit ExchangeProxyUpdated(_proxy, true);
     }
 
     /// @notice Deny an exchange proxy
@@ -165,6 +168,7 @@ contract ALE is
     function denyProxy(address _proxy) external onlyGov {
         if (_proxy == address(0)) revert InvalidProxyAddress();
         isExchangeProxy[_proxy] = false;
+        emit ExchangeProxyUpdated(_proxy, false);
     }
 
     /// @notice Set the market for a collateral token
@@ -196,7 +200,7 @@ contract ALE is
         markets[_market].collateral = IERC20(collateral);
         markets[_market].helper = IPendleHelper(_helper);
         markets[_market].useProxy = useProxy;
-        emit NewMarket(_market, _buySellToken, collateral, _helper);
+        emit NewMarket(_market, _buySellToken, collateral, _helper, useProxy);
     }
 
     /// @notice Update the helper contract
